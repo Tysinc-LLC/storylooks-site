@@ -371,10 +371,38 @@
     person.filter((p) => p.role === 'extra').forEach((p) => extras.append(tile(p, null, remove(p))));
     const pets = el('div', 'photo-grid');
     r.photos.filter((p) => p.kind === 'pet').forEach((p) => pets.append(tile(p, null, remove(p))));
+    // Their own ring and tattoo close-ups (owner, 2026-11-29): used when their quick-question answers say to show them.
+    // Not face photos, so no photo check.
+    const closeup = (role, text) => {
+      const label = el('label', 'btn small ghost', text);
+      const input = el('input'); input.type = 'file'; input.accept = 'image/*'; input.className = 'hidden';
+      input.addEventListener('change', async () => {
+        if (!input.files[0]) return;
+        showMessage(msg, 'Uploading…', true); scrollTo(0, 0);
+        const data = new FormData();
+        data.append('t', t); data.append('pass', pass); data.append('action', 'photos'); data.append('kind', 'person'); data.append('role', role);
+        data.append('photos', await shrink(input.files[0]));
+        photoAction(data);
+      });
+      label.append(input);
+      return label;
+    };
+    const ring = person.find((p) => p.role === 'ring');
+    const tattoos = person.filter((p) => p.role === 'tattoo');
+    const bodyGrid = el('div', 'photo-grid');
+    if (ring) bodyGrid.append(tile(ring, 'Ring', remove(ring)));
+    tattoos.forEach((p) => bodyGrid.append(tile(p, 'Tattoo', remove(p))));
+    const bodyButtons = el('div', 'actions');
+    bodyButtons.append(closeup('ring', ring ? 'Replace ring photo' : 'Add your ring'));
+    if (tattoos.length < 3) bodyButtons.append(closeup('tattoo', tattoos.length ? 'Add another tattoo' : 'Add a tattoo close-up'));
     box.replaceChildren(
       el('p', 'fine', 'Only you can see these. Used for every look:'), main,
       ...(extras.children.length ? [el('p', 'fine', 'More photos of you (up to 8 are kept; past that, we keep the clearest ones):'), extras] : []),
       ...(pets.children.length ? [el('p', 'fine', 'Pet photos:'), pets] : []),
+      el('h3', '', 'Ring and tattoos'),
+      el('p', 'fine', "Optional. If you said you'd like your ring or tattoos in your looks, a close-up helps the AI get them right. Ring: your hand with the ring on, in good light. Tattoos: just the tattoo, straight on."),
+      ...(bodyGrid.children.length ? [bodyGrid] : []),
+      bodyButtons,
     );
     box.classList.remove('hidden');
   }
