@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<title>Creator kit · StoryLooks</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Ideas, ready-to-use captions and simple disclosure rules for StoryLooks partners.">
+<style>
+  .kit h2 { margin-top: 34px; }
+  .idea { margin: 12px 0; }
+  .idea h3 { margin: 0 0 4px; font-size: 18px; }
+  .caption { white-space: pre-wrap; background: var(--card, #fff); border: 1px solid var(--line, #e7dfd4); border-radius: 10px; padding: 12px; margin: 8px 0 4px; font-size: 15px; line-height: 1.5; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .do li, .dont li { margin: 6px 0; }
+  .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .thumbs img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; display: block; }
+  .steps li { margin: 8px 0; }
+</style>
+</head>
+<body>
+<div class="narrow kit">
+  <header class="top"><a class="wordmark" href="./">STORYLOOKS</a></header>
+  <div id="msg" class="hidden" role="status"></div>
+
+  <div class="kicker">Creator kit</div>
+  <h1 style="margin:8px 0 10px;">Ideas and words for posting about StoryLooks</h1>
+  <p class="muted">Use as much or as little as you like. You know your followers best, and posts in your own voice always do better. The one thing that isn't optional is the disclosure (see <a href="#disclose">How to disclose</a>).</p>
+  <div class="card" id="mine">
+    <div class="fine">Your link</div><p style="margin:4px 0 8px;word-break:break-all;"><strong class="my-link">storylooks.com/?ref=YOURCODE</strong></p>
+    <div class="fine">Your code</div><p style="margin:4px 0 0;"><strong class="my-code">YOURCODE</strong></p>
+    <p class="fine" style="margin-top:8px;" id="mine-note">Open this page from your partner dashboard and your own link and code fill in everywhere below.</p>
+  </div>
+
+  <h2>What StoryLooks is, in one breath</h2>
+  <p>StoryLooks makes AI pictures of <em>you</em> in real outfits you can buy, set in scenes from your own life: your town, your weather, your weekend plans. New looks every week, and every piece links to the store. You can also paste a link to almost any piece of clothing and see it on you before you buy.</p>
+  <p class="fine">Always say the pictures are made with AI. Don't call them photos of you wearing the clothes.</p>
+
+  <h2>Quick start</h2>
+  <ol class="steps">
+    <li><strong>Sign up yourself</strong> with your own code, so you know exactly what your followers will get. It takes about 3 minutes and 3 photos.</li>
+    <li><strong>Collect a few looks</strong> you love: your weekly looks, a try-on, a theme or two.</li>
+    <li><strong>Post</strong> using one of the ideas below, with your link or code and the disclosure up front.</li>
+  </ol>
+
+  <h2>Post ideas</h2>
+  <div class="idea">
+    <h3>1. "Try it on before I buy"</h3>
+    <p class="muted">Usually the strongest one. Show a piece you're thinking about buying, paste the link into StoryLooks (Create, then Try it on), and show the picture of you wearing it. Is it a yes or a no? Ask your followers to vote.</p>
+  </div>
+  <div class="idea">
+    <h3>2. "My week in StoryLooks"</h3>
+    <p class="muted">A slideshow or carousel of your looks for the week (game day, work, date night), with the pieces you'd actually buy.</p>
+  </div>
+  <div class="idea">
+    <h3>3. Fun themes</h3>
+    <p class="muted">"Me in the '90s," Western, old Hollywood, ski lodge, disco. Great for a laugh and very shareable.</p>
+  </div>
+  <div class="idea">
+    <h3>4. Real-life moments</h3>
+    <p class="muted">"What I'm wearing to the holiday party," "packing for our trip" (vacation looks come with a packing list), "first day at the new job."</p>
+  </div>
+  <div class="idea">
+    <h3>5. Couple pictures</h3>
+    <p class="muted">You and your partner in coordinated outfits. Your partner needs their own StoryLooks account and agrees to link with you.</p>
+  </div>
+  <div class="idea">
+    <h3>6. A simple app walkthrough</h3>
+    <p class="muted">Rather not post your own pictures? A screen recording of the app (sign-up, your first looks, tapping Shop) works too.</p>
+  </div>
+
+  <h2>Ready-to-use captions</h2>
+  <p class="muted">Copy one and make it yours. The disclosure is already at the start; keep it there. Only say what's true for you: if you haven't tried a feature, don't post about it like you have.</p>
+
+  <div class="fine">Short</div>
+  <div class="caption" id="cap-short"></div>
+  <div class="row"><button class="btn small ghost copy" data-for="cap-short" type="button">Copy</button></div>
+
+  <div class="fine" style="margin-top:14px;">Try-on post</div>
+  <div class="caption" id="cap-tryon"></div>
+  <div class="row"><button class="btn small ghost copy" data-for="cap-tryon" type="button">Copy</button></div>
+
+  <div class="fine" style="margin-top:14px;">Longer</div>
+  <div class="caption" id="cap-long"></div>
+  <div class="row"><button class="btn small ghost copy" data-for="cap-long" type="button">Copy</button></div>
+
+  <div class="fine" style="margin-top:14px;">For a video (say it out loud too)</div>
+  <div class="caption" id="cap-video"></div>
+  <div class="row"><button class="btn small ghost copy" data-for="cap-video" type="button">Copy</button></div>
+
+  <h2 id="disclose">How to disclose (required)</h2>
+  <p>U.S. law (the FTC's rules for endorsements) says your followers have to know you earn from StoryLooks, every time you post about it, before they'd have to tap "more" to find out.</p>
+  <ul class="do">
+    <li><strong>Start the caption with it:</strong> "#ad", "Paid partner of StoryLooks" or "I earn from my StoryLooks link."</li>
+    <li><strong>Turn on the platform's label</strong> when there is one (Instagram and Facebook "Paid partnership", TikTok "Content disclosure", YouTube "Includes paid promotion").</li>
+    <li><strong>In videos, say it out loud</strong> and put it on screen ("I partner with StoryLooks and earn from my link").</li>
+    <li><strong>In Stories</strong>, put the disclosure on every frame that shows your link or code.</li>
+    <li><strong>Say the pictures are AI-made.</strong></li>
+  </ul>
+  <p style="margin-bottom:4px;"><strong>Don't:</strong></p>
+  <ul class="dont">
+    <li>Hide it at the end of the caption, in a pile of hashtags, or behind "see more."</li>
+    <li>Use only vague tags like #sp, #collab or #partner.</li>
+    <li>Promise things we don't offer, or say StoryLooks is free forever, has no ads, or guarantees anything.</li>
+    <li>Post pictures of anyone but yourself (and your linked partner), or use someone else's photos.</li>
+    <li>Use your own link or code to sign up extra accounts, or pay people to sign up.</li>
+  </ul>
+  <p class="fine">The full rules are in the <a href="partner-terms.html">partner agreement</a>.</p>
+
+  <h2>Pictures you can use</h2>
+  <p class="muted">Your own looks are always best. To explain the app without posting yourself, you can use our app icon and these sample looks. The people in them are AI-made models, not real people: always say so, and never present them as you.</p>
+  <div class="thumbs">
+    <img src="assets/img/night-out.jpg" alt="Sample look: night out (AI-made model)">
+    <img src="assets/img/tailgate.jpg" alt="Sample look: tailgate (AI-made model)">
+    <img src="assets/img/farmers-market.jpg" alt="Sample look: farmers market (AI-made model)">
+  </div>
+  <p class="row">
+    <a class="btn small ghost" href="assets/img/kit/storylooks-app-icon.png" download>App icon</a>
+    <a class="btn small ghost" href="assets/img/night-out.jpg" download>Night out</a>
+    <a class="btn small ghost" href="assets/img/tailgate.jpg" download>Tailgate</a>
+    <a class="btn small ghost" href="assets/img/farmers-market.jpg" download>Farmers market</a>
+  </p>
+  <p class="fine">Please don't change the logo or crop off the "made with AI" tag on any picture.</p>
+
+  <h2>Questions?</h2>
+  <p>Email <a href="mailto:hello@storylooks.com">hello@storylooks.com</a>. We're happy to look at a post before it goes up.</p>
+  <p class="fine" style="margin-top:24px;"><a href="#" id="back">Back to your dashboard</a></p>
+</div>
+<script src="assets/app.js"></script>
+<script>
+  // Fill in their own link, code and offer when opened from the dashboard (?k=their dashboard key).
+  let link = 'storylooks.com/?ref=YOURCODE', code = 'YOURCODE', offer = 'a bonus welcome look, plus 50% off your first 3 months of Premium whenever you want it';
+  const captions = () => ({
+    'cap-short': `#ad I partner with StoryLooks: AI pictures of you in real outfits you can shop, made for your week. Use my code ${code} for ${offer}. ${link}`,
+    'cap-tryon': `#ad Paid partner of StoryLooks. Saw this and wasn't sure, so I tried it on with StoryLooks first. (AI-made picture of me in the real piece.) Yes or no? 👇\n\nYou can paste a link to almost any piece of clothing and see it on you before you buy. Code ${code} gets you ${offer}: ${link}`,
+    'cap-long': `#ad I earn from my StoryLooks link.\n\nEvery week StoryLooks makes AI pictures of me in real outfits for what's actually going on in my life (game day, work, a night out), and every piece links to the store. It even checks the weather here.\n\nMy favorite part: paste a link to something you're eyeing and see it on yourself before you buy.\n\nWant to try it? Use my code ${code} for ${offer}. ${link}`,
+    'cap-video': `On screen and out loud: "I partner with StoryLooks and earn from my link."\n\nScript idea: "I've been wondering if this jacket would look good on me, so I pasted the link into StoryLooks... and here's me wearing it. These are AI pictures, but it's the real jacket from the real store. Every week it makes looks like this for my actual plans. Code ${code} gets you ${offer}. Link in my bio."`,
+  });
+  const fill = () => {
+    for (const [id, text] of Object.entries(captions())) document.getElementById(id).textContent = text;
+    document.querySelectorAll('.my-link').forEach((e) => { e.textContent = link; });
+    document.querySelectorAll('.my-code').forEach((e) => { e.textContent = code; });
+  };
+  fill();
+  const k = param('k');
+  document.getElementById('back').href = k ? `partner.html?k=${encodeURIComponent(k)}` : 'partners.html';
+  if (k) {
+    postJSON('partner', { action: 'dashboard', k }).then((r) => {
+      if (!r.ok) return;
+      link = r.partner.link.replace(/^https?:\/\//, ''); code = r.partner.code; offer = r.partner.offer || offer;
+      document.getElementById('mine-note').textContent = 'Your link and code are filled in everywhere below.';
+      fill();
+    }).catch(() => {});
+  }
+  const msg = document.getElementById('msg');
+  document.querySelectorAll('.copy').forEach((b) => b.addEventListener('click', () => {
+    navigator.clipboard?.writeText(document.getElementById(b.dataset.for).textContent).then(() => showMessage(msg, 'Copied. Make it yours before posting.', true));
+  }));
+</script>
+</body>
+</html>
