@@ -56,7 +56,7 @@
           <label><input type="radio" name="d-clothing" value="men's"><span>Men's</span></label>
         </div>
         <div class="row">
-          <div><label for="d-age">Age</label><input id="d-age" type="number" inputmode="numeric" min="18" max="110"></div>
+          <div><label for="d-birth-year">Birth year</label><input id="d-birth-year" type="number" inputmode="numeric" placeholder="1990"></div>
           <div><label for="d-zip">Zip code</label><input id="d-zip" type="text" inputmode="numeric" maxlength="10"></div>
         </div>
         <div class="row">
@@ -193,7 +193,7 @@
     details = r.details;
     $('d-first').value = details.first_name || ''; $('d-last').value = details.last_name || '';
     const c = document.querySelector(`input[name="d-clothing"][value="${details.clothing}"]`); if (c) c.checked = true;
-    $('d-age').value = details.age || ''; $('d-zip').value = details.zip || '';
+    $('d-birth-year').value = details.birth_year || ''; $('d-zip').value = details.zip || '';
     fill('d-ft', 'Choose', range(4, 7), details.height_ft); fill('d-in', 'Choose', range(0, 11), details.height_in);
     fillSizes(details.sizes || {});
     $('d-job').value = details.occupation || ''; $('d-interests').value = details.interests || '';
@@ -226,7 +226,7 @@
     $('d-save').disabled = true;
     const r = await postJSON('account', { t, action: 'save_details', details: {
       first_name: $('d-first').value, last_name: $('d-last').value,
-      clothing: document.querySelector('input[name="d-clothing"]:checked')?.value, age: $('d-age').value, zip: $('d-zip').value,
+      clothing: document.querySelector('input[name="d-clothing"]:checked')?.value, birth_year: $('d-birth-year').value, zip: $('d-zip').value,
       height_ft: $('d-ft').value, height_in: $('d-in').value, sizes: currentSizes(), answers: details.answers,
       occupation: $('d-job').value, interests: $('d-interests').value, teams: $('d-teams').value, brands: $('d-brands').value,
       pet: $('d-haspet').checked ? { name: $('d-petname').value, kind: $('d-petkind').value } : null,
