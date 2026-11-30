@@ -39,9 +39,10 @@
       <li><strong>Up to 30 style chat questions a day</strong> (free members get 30 a month), with photos of outfits too.</li>
       <li class="muted">On the way: your own drop time, and back-in-stock and price alerts.</li>
     </ul>
+    <div class="note hidden" id="offer"><strong>Your partner code discount is waiting.</strong> <span id="offer-text"></span> It's applied for you at checkout.</div>
     <div class="plans" role="radiogroup" aria-label="Choose a plan">
-      <button class="plan on" type="button" data-plan="monthly" role="radio" aria-checked="true"><div class="kicker" style="color:var(--soft);">Monthly</div><div class="price">$7.99</div><div class="fine">a month</div></button>
-      <button class="plan" type="button" data-plan="yearly" role="radio" aria-checked="false"><div class="kicker">Yearly · save 17%</div><div class="price">$79.99</div><div class="fine">a year (about $6.67 a month)</div></button>
+      <button class="plan on" type="button" data-plan="monthly" role="radio" aria-checked="true"><div class="kicker" style="color:var(--soft);">Monthly</div><div class="price">$7.99</div><div class="fine">a month</div><div class="fine offer-line hidden" data-for="monthly"></div></button>
+      <button class="plan" type="button" data-plan="yearly" role="radio" aria-checked="false"><div class="kicker">Yearly · save 17%</div><div class="price">$79.99</div><div class="fine">a year (about $6.67 a month)</div><div class="fine offer-line hidden" data-for="yearly"></div></button>
     </div>
     <button class="btn" id="subscribe" type="button" style="width:100%;margin-top:10px;">Subscribe</button>
     <p class="fine" id="terms" style="margin-top:10px;">Renews automatically at $7.99 a month, plus any sales tax, until you cancel. Cancel anytime from Manage subscription; you keep Premium until the end of the period you paid for. By subscribing you agree to our <a href="terms.html">Terms</a>. Payments are handled securely by Stripe.</p>
@@ -72,8 +73,16 @@
     b.addEventListener('click', () => {
       plan = b.dataset.plan;
       for (const x of document.querySelectorAll('.plan')) { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }
-      document.getElementById('terms').firstChild.textContent = `Renews automatically at ${plan === 'yearly' ? '$79.99 a year' : '$7.99 a month'}, plus any sales tax, until you cancel. Cancel anytime from Manage subscription; you keep Premium until the end of the period you paid for. By subscribing you agree to our `;
+      setTerms();
     });
+  }
+
+  // Renewal terms right above Subscribe, including what happens after a partner discount ends (auto-renewal laws).
+  let offer = null;
+  function setTerms() {
+    const regular = plan === 'yearly' ? '$79.99 a year' : '$7.99 a month';
+    const first = offer ? (plan === 'yearly' ? 'With your partner code, your first year is $12 off ($67.99), then it renews' : 'With your partner code, your first 3 months are 50% off, then it renews') : 'Renews';
+    document.getElementById('terms').firstChild.textContent = `${first} automatically at ${regular}, plus any sales tax, until you cancel. Cancel anytime from Manage subscription; you keep Premium until the end of the period you paid for. By subscribing you agree to our `;
   }
 
   async function go(action, extra = {}) {
@@ -85,6 +94,13 @@
 
   function show(r) {
     document.getElementById('pitch').classList.toggle('hidden', r.plan.premium);
+    offer = !r.plan.premium && r.offer ? r.offer : null;
+    document.getElementById('offer').classList.toggle('hidden', !offer);
+    if (offer) {
+      document.getElementById('offer-text').textContent = `Monthly: ${offer.monthly}. Yearly: ${offer.yearly}.`;
+      for (const line of document.querySelectorAll('.offer-line')) { line.textContent = `With your code: ${offer[line.dataset.for]}`; line.classList.remove('hidden'); }
+    }
+    setTerms();
     document.getElementById('member').classList.toggle('hidden', !r.plan.premium);
     if (!r.plan.premium && !r.ready) {
       document.getElementById('subscribe').disabled = true;
