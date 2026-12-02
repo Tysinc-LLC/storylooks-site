@@ -70,8 +70,10 @@
     if (!r.issues.length && !last) weeks.appendChild(el('p', 'muted', 'Your looks will collect here.'));
     for (const issue of r.issues) {
       weeks.appendChild(el('div', 'kicker week-label', issue.label || ''));
-      const grid = el('div', 'thumb-grid');
-      for (const look of issue.looks.filter((l) => !l.pending && !l.upcoming)) {
+      const shown = issue.looks.filter((l) => !l.pending && !l.upcoming);
+      // 3 looks a week fill one row of 3; even weeks (Premium) keep rows of 2.
+      const grid = el('div', `thumb-grid${shown.length % 2 ? ' three' : ''}`);
+      for (const look of shown) {
         const b = el('button', 'thumb');
         b.type = 'button';
         // The small grid copy (~50 KB) when there is one; the full picture opens when they tap.

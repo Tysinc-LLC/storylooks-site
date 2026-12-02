@@ -166,6 +166,8 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .week-label { margin: 22px 0 10px; }
 .thumb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.thumb-grid.three { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.thumb-grid.three .thumb-title { font-size: 12px; }
 .thumb { border: 0; padding: 0; background: none; text-align: left; cursor: pointer; }
 .thumb img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; display: block; background: var(--chip); }
 .thumb-title { display: block; font-family: var(--serif); font-size: 14px; margin-top: 6px; color: var(--ink); }
