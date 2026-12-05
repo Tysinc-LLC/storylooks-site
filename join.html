@@ -79,7 +79,12 @@
 
     <div class="panel step hidden" data-step="3">
       <h2>Your photos</h2>
-      <p class="muted">These are what the AI uses to make the photos look like you, so they matter more than anything else. Phone photos are perfect.</p>
+      <!-- Owner, 2026-12-05: make it clear these photos decide how much the looks look like them, so people take them seriously. -->
+      <div class="note photo-why">
+        <strong>This is the most important step.</strong>
+        <p>Every picture we make of you starts from these photos. Clear photos of just you give you looks that really look like you. Dark, blurry or group photos give you looks of someone who only sort of looks like you.</p>
+        <p><strong>Take two minutes and get these right.</strong> Phone photos are perfect. For the full-body photo, ask someone to take it for you.</p>
+      </div>
       <p class="fine">As you add each photo, our AI checks it right away and tells you if a clearer one would help. By adding a photo, you agree to that check; your photos aren't saved unless you finish signing up.</p>
       <!-- Good and bad examples (owner, 2026-11-25), all of our fictional demo model Jake. -->
       <div class="tip-strip" aria-label="Photo examples">
@@ -102,7 +107,7 @@
       <div class="thumbs" id="face-thumbs"></div>
       <p class="hint grade" id="face-grade"></p>
       <span class="label">Full body, standing, facing the camera</span>
-      <p class="hint">Wear something that shows your build, like jeans and a fitted shirt or sweater, so the AI gets your shape right. Stand naturally with your arms relaxed.</p>
+      <p class="hint"><strong>Have someone else take this one</strong> with the back camera, 4-6 feet away, in daylight, head to feet in the frame. Wear something that shows your build, like jeans and a fitted shirt or sweater, so the AI gets your shape right. Stand naturally with your arms relaxed.</p>
       <label class="drop" id="body"><input type="file" accept="image/*"><span class="drop-text">Tap to add a full-body photo</span></label>
       <div class="thumbs" id="body-thumbs"></div>
       <p class="hint grade" id="body-grade"></p>
@@ -195,8 +200,8 @@
   const ref = partnerRef();
   if (ref && !codeBox.value) { codeBox.value = ref.code; checkCode(); }
   codeBox.addEventListener('change', checkCode);
-  // Instant photo check (photo-grade): a score and tip the moment a photo is picked. The face photo and the selfie must
-  // pass (or they tap "Use anyway"); the full-body photo just gets advice.
+  // Instant photo check (photo-grade): a score and tip the moment a photo is picked. The face photo, full-body photo and
+  // selfie must pass (or they tap "Use anyway").
   const grades = {};
   async function grade(key, role, files) {
     const out = document.getElementById(`${key}-grade`);
@@ -263,7 +268,7 @@
       if (!face().length) return 'Please add a face photo.';
       if (!body().length) return 'Please add a full-body photo.';
       if (!face2().length) return 'Please take a quick selfie.';
-      for (const [k, what] of [['face', 'face photo'], ['face2', 'selfie']]) {
+      for (const [k, what] of [['face', 'face photo'], ['body', 'full-body photo'], ['face2', 'selfie']]) {
         if (grades[k]?.retake && !grades[k].useAnyway) return `Your ${what} isn't quite clear enough yet. Try another, or tap "Use anyway".`;
       }
     }

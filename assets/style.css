@@ -218,3 +218,6 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .tip-strip img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; display: block; }
 .tip-strip figcaption { font-size: 11px; line-height: 1.3; color: var(--bad); margin-top: 4px; text-align: center; }
 .tip-strip figcaption.ok { color: var(--good); font-weight: 600; }
+/* Sign-up photo step: the "most important step" callout (owner, 2026-12-05). */
+.photo-why { border-left: 4px solid var(--accent, #2a2420); margin: 6px 0 14px; padding: 14px 16px; }
+.photo-why p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
