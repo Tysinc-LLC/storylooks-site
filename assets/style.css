@@ -221,3 +221,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 /* Sign-up photo step: the "most important step" callout (owner, 2026-12-05). */
 .photo-why { border-left: 4px solid var(--accent, #2a2420); margin: 6px 0 14px; padding: 14px 16px; }
 .photo-why p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
+
+/* Personal colors sample row (home page) */
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.swatches span { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line, #e7dfd4); display: inline-block; }
