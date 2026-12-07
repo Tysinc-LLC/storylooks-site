@@ -223,5 +223,6 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .photo-why p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
 
 /* Personal colors sample row (home page) */
-.swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.swatches { display: grid; grid-template-columns: repeat(4, 30px); gap: 8px 10px; margin-top: 12px; }
+@media (min-width: 560px) { .swatches { grid-template-columns: repeat(8, 30px); } }
 .swatches span { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line, #e7dfd4); display: inline-block; }
