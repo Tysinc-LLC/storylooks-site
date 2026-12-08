@@ -44,7 +44,7 @@
         <label><input type="radio" name="clothing" value="men's"><span>Men's</span></label>
       </div>
       <div class="row">
-        <div><label for="birth_year">Birth year</label><input id="birth_year" name="birth_year" type="number" inputmode="numeric" placeholder="1990" required></div>
+        <div><label for="age">Age</label><input id="age" name="age" type="number" inputmode="numeric" min="18" max="110" required></div>
         <div><label for="zip">Zip code</label><input id="zip" name="zip" type="text" inputmode="numeric" maxlength="10" autocomplete="postal-code" required></div>
       </div>
       <p class="hint" style="margin-top:6px;">Your zip gives us your local weather and seasons.</p>
@@ -255,9 +255,9 @@
       if (!v('last_name')) return 'Please add your last name.';
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) return 'Please check your email address.';
       if (!form.clothing.value) return 'Please choose which clothing we should show you.';
-      const by = Number(v('birth_year')), thisYear = new Date().getFullYear();
-      if (!(by >= thisYear - 110 && by <= thisYear)) return 'Please enter your birth year, like 1990.';
-      if (by > thisYear - 18) return 'StoryLooks is for adults 18 and older.';
+      const years = Number(v('age'));
+      if (!(years >= 1 && years <= 110)) return 'Please enter your age.';
+      if (years < 18) return 'StoryLooks is for adults 18 and older.';
       if (!/^\d{5}/.test(v('zip'))) return 'Please add your 5-digit zip code.';
     }
     if (n === 2) {
@@ -331,7 +331,7 @@
     submit.disabled = true;
     showMessage(msg, 'Getting your photos ready…', true);
     const data = new FormData();
-    for (const n of ['name', 'last_name', 'email', 'clothing', 'birth_year', 'zip', 'height_ft', 'height_in', 'occupation', 'top', 'pants', 'inseam', 'shoe', 'dress', 'brands', 'teams', 'has_pet', 'pet_name', 'pet_kind', 'website', 'code']) {
+    for (const n of ['name', 'last_name', 'email', 'clothing', 'age', 'zip', 'height_ft', 'height_in', 'occupation', 'top', 'pants', 'inseam', 'shoe', 'dress', 'brands', 'teams', 'has_pet', 'pet_name', 'pet_kind', 'website', 'code']) {
       data.append(n, form.elements[n]?.value ?? '');
     }
     data.append('interests', interests());
