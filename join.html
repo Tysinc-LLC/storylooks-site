@@ -92,10 +92,10 @@
       <p class="fine">As you add each photo, our AI checks it right away and tells you if a clearer one would help. By adding a photo, you agree to that check; your photos aren't saved unless you finish signing up.</p>
       <!-- Good and bad examples (owner, 2026-11-25), all of our fictional demo model Jake. -->
       <div class="tip-strip" aria-label="Photo examples">
-        <figure><img src="assets/img/photo-tips/good.jpg" alt="A clear, well-lit face photo"><figcaption class="ok">✓ Like this</figcaption></figure>
-        <figure><img src="assets/img/photo-tips/bad-sunglasses.jpg" alt="Face hidden by sunglasses and a cap"><figcaption>✗ Sunglasses or hat</figcaption></figure>
-        <figure><img src="assets/img/photo-tips/bad-dark.jpg" alt="A dark, backlit photo"><figcaption>✗ Too dark</figcaption></figure>
-        <figure><img src="assets/img/photo-tips/bad-far.jpg" alt="A far-away group photo"><figcaption>✗ Too far, other people</figcaption></figure>
+        <figure><img data-tip="good.jpg" src="assets/img/photo-tips/good.jpg" alt="A clear, well-lit face photo"><figcaption class="ok">✓ Like this</figcaption></figure>
+        <figure><img data-tip="bad-sunglasses.jpg" src="assets/img/photo-tips/bad-sunglasses.jpg" alt="Face hidden by sunglasses and a cap"><figcaption>✗ Sunglasses or hat</figcaption></figure>
+        <figure><img data-tip="bad-dark.jpg" src="assets/img/photo-tips/bad-dark.jpg" alt="A dark, backlit photo"><figcaption>✗ Too dark</figcaption></figure>
+        <figure><img data-tip="bad-group.jpg" src="assets/img/photo-tips/bad-group.jpg" alt="A posed photo with friends"><figcaption>✗ Other people in it</figcaption></figure>
       </div>
       <p class="fine" style="margin:4px 0 10px;">Examples show an AI-made model, not a real person.</p>
       <div class="photo-rules">
@@ -329,9 +329,9 @@
     const women = form.clothing.value === "women's";
     fill('top', 'Choose', ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'], true);
     fill('shoe', 'Choose', women ? range(5, 12, 0.5) : range(6, 15, 0.5), true);
-    fill('pants', 'Not sure', women ? ['00', '0', ...range(2, 24, 2)] : range(28, 44), true);
+    fill('pants', 'Not sure', women ? ['00', '0', ...range(2, 32, 2)] : range(28, 44), true);
     fill('inseam', 'Not sure', women ? ['Short', 'Regular', 'Long'] : range(28, 36, 2), true);
-    fill('dress', 'Choose', ['00', '0', ...range(2, 24, 2)], true);
+    fill('dress', 'Choose', ['00', '0', ...range(2, 32, 2)], true);
     document.getElementById('pants-label').textContent = women ? 'Pants size (optional)' : 'Waist (optional)';
     document.getElementById('dress-box').classList.toggle('hidden', !women);
     if (!women) form.dress.value = '';
@@ -339,6 +339,8 @@
 
   function show(n, scroll = true) {
     if (n === 2) { fillSizes(); loadOptions(); }
+    // Photo examples of a woman for women's clothing, a man for men's (owner, 2026-12-09).
+    if (n === 3) document.querySelectorAll('img[data-tip]').forEach((img) => { img.src = `assets/img/photo-tips/${form.clothing.value === "women's" ? 'women-' : ''}${img.dataset.tip}`; });
     step = n;
     steps.forEach((el) => el.classList.toggle('hidden', Number(el.dataset.step) !== n));
     document.querySelectorAll('.steps-bar span').forEach((el, i) => el.classList.toggle('on', i < n));

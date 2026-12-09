@@ -182,9 +182,9 @@
     fill('d-top', 'Choose', ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'], sizes.top);
     fill('d-shoe', 'Choose', women ? range(5, 12, 0.5) : range(6, 15, 0.5), sizes.shoe);
     $('d-pants-label').textContent = women ? 'Pants size' : 'Waist';
-    fill('d-pants', 'Choose', women ? ['00', '0', ...range(2, 24, 2)] : range(28, 44), sizes.pants);
+    fill('d-pants', 'Choose', women ? ['00', '0', ...range(2, 32, 2)] : range(28, 44), sizes.pants);
     fill('d-inseam', 'Not sure', women ? ['Short', 'Regular', 'Long'] : range(28, 36, 2), sizes.inseam);
-    fill('d-dress', 'Choose', ['00', '0', ...range(2, 24, 2)], sizes.dress);
+    fill('d-dress', 'Choose', ['00', '0', ...range(2, 32, 2)], sizes.dress);
     $('d-dress-box').classList.toggle('hidden', !women);
   }
   const currentSizes = () => ({ top: $('d-top').value, shoe: $('d-shoe').value, pants: $('d-pants').value, inseam: $('d-inseam').value, dress: $('d-dress').value });
