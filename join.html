@@ -99,11 +99,11 @@
         <label><input type="radio" name="has_pet" value="yes"><span>Yes</span></label>
         <label><input type="radio" name="has_pet" value="no" checked><span>No</span></label>
       </div>
+      <!-- Up to 3 pets (owner, 2026-12-09); each one's photos are added on the photo step, after theirs. -->
       <div id="pet" class="hidden">
-        <div class="row">
-          <div><label for="pet_name">Pet's name</label><input id="pet_name" name="pet_name" type="text" placeholder="Buddy"></div>
-          <div><label for="pet_kind">What kind?</label><input id="pet_kind" name="pet_kind" type="text" placeholder="Golden retriever"></div>
-        </div>
+        <div id="pet-rows"></div>
+        <button type="button" class="btn ghost small" id="add-pet" style="margin-top:10px;">+ Add another pet</button>
+        <p class="hint" style="margin-top:8px;">You'll add their photos on the next step, after yours. Each look shows one pet at a time.</p>
       </div>
 
       <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -154,9 +154,8 @@
       <div class="thumbs" id="more-thumbs"></div>
       <!-- Pet photos come after their own photos (owner, 2026-12-09: photos are the last step). -->
       <div id="pet-photos-box" class="hidden">
-        <span class="label" id="pet-photos-label">Photos of your pet <span class="muted">(1–3)</span></span>
-        <label class="drop" id="petphotos"><input type="file" accept="image/*" multiple><span class="drop-text">Tap to add pet photos</span></label>
-        <div class="thumbs" id="petphotos-thumbs"></div>
+        <p class="hint" style="margin-top:18px;">Pet photos work best with <strong>just that one pet</strong>, no people, close enough to see their face and markings, in good light.</p>
+        <div id="pet-photo-list"></div>
       </div>
 
       <!-- Two boxes (owner, 2026-12-09). The photo permission stays on its own: face photos are biometric data in some
@@ -179,7 +178,7 @@
   <footer class="foot"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="help.html">Help</a> · <a href="mailto:hello@storylooks.com">hello@storylooks.com</a></footer>
 </div>
 
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=20261209"></script>
 <script>
   const startedAt = Date.now();
   // A partner's code: filled in from their link (?ref=), or typed. We show the offer once it checks out.
@@ -224,13 +223,70 @@
   document.querySelector('#body input').addEventListener('change', () => setTimeout(() => grade('body', 'body', body), 0));
   document.querySelector('#face2 input').addEventListener('change', () => setTimeout(() => grade('face2', 'selfie', face2), 0));
   const more = photoPicker('more', { max: 4, label: 'Tap to add more photos' });
-  const pets = photoPicker('petphotos', { max: 3, label: 'Tap to add pet photos' });
   const form = document.getElementById('join');
   const msg = document.getElementById('msg');
   const submit = document.getElementById('submit');
 
   form.querySelectorAll('input[name=has_pet]').forEach((r) =>
     r.addEventListener('change', () => document.getElementById('pet').classList.toggle('hidden', form.has_pet.value !== 'yes')));
+
+  // Pets (owner, 2026-12-09): up to 3. Each row is a name + kind on "Your life" and a photo box on "Your photos";
+  // each photo is checked right away (just that one pet, no people, clear).
+  const MAX_PETS = 3;
+  const petRows = [];
+  let petSeq = 0;
+  function addPet(name = '', kind = '') {
+    if (petRows.length >= MAX_PETS) return;
+    const id = `pet${petSeq++}`;
+    const row = document.createElement('div');
+    row.className = 'pet-row';
+    row.innerHTML = `<div class="row"><div><label for="${id}-name">Pet's name</label><input id="${id}-name" type="text" maxlength="40" placeholder="Buddy"></div>
+      <div><label for="${id}-kind">What kind?</label><input id="${id}-kind" type="text" maxlength="80" placeholder="Golden retriever"></div></div>`;
+    const remove = document.createElement('button');
+    remove.type = 'button'; remove.className = 'linkish'; remove.textContent = 'Remove this pet';
+    row.append(remove);
+    document.getElementById('pet-rows').append(row);
+    const block = document.createElement('div');
+    block.innerHTML = `<span class="label"></span><label class="drop" id="${id}-photos"><input type="file" accept="image/*" multiple><span class="drop-text">Tap to add pet photos</span></label>
+      <div class="thumbs" id="${id}-photos-thumbs"></div><p class="hint grade"></p>`;
+    document.getElementById('pet-photo-list').append(block);
+    const p = { row, block, label: block.querySelector('.label'), grades: [], useAnyway: false,
+      name: () => row.querySelector(`#${id}-name`).value.trim(), kind: () => row.querySelector(`#${id}-kind`).value.trim(),
+      files: photoPicker(`${id}-photos`, { max: 3, label: 'Tap to add pet photos' }) };
+    row.querySelector(`#${id}-name`).value = name; row.querySelector(`#${id}-kind`).value = kind;
+    block.querySelector('input[type=file]').addEventListener('change', () => setTimeout(() => gradePet(p), 0));
+    remove.addEventListener('click', () => { row.remove(); block.remove(); petRows.splice(petRows.indexOf(p), 1); drawPetButtons(); save(); });
+    petRows.push(p);
+    drawPetButtons();
+  }
+  function drawPetButtons() {
+    document.getElementById('add-pet').classList.toggle('hidden', petRows.length >= MAX_PETS);
+    petRows.forEach((p, i) => p.row.querySelector('.linkish').classList.toggle('hidden', petRows.length < 2 && i === 0));
+  }
+  async function gradePet(p) {
+    const out = p.block.querySelector('.grade');
+    const files = p.files();
+    p.grades = []; p.useAnyway = false;
+    if (!files.length) { out.textContent = ''; return; }
+    out.style.color = 'var(--soft)'; out.textContent = files.length > 1 ? 'Checking your photos…' : 'Checking your photo…';
+    p.grades = await Promise.all(files.map(async (f) => {
+      const data = new FormData(); data.append('role', 'pet'); data.append('photo', await shrink(f));
+      const r = await postForm('photo-grade', data).catch(() => null);
+      return r?.ok && !r.skipped ? r : null;
+    }));
+    const bad = p.grades.map((g, i) => (g && !g.good ? { g, i } : null)).filter(Boolean);
+    out.innerHTML = '';
+    if (!bad.length) { out.textContent = '✓ Looks great.'; out.style.color = 'var(--good)'; return; }
+    const retake = bad.some(({ g }) => g.retake);
+    out.style.color = retake ? 'var(--bad)' : 'var(--soft)';
+    out.append(bad.map(({ g, i }) => (files.length > 1 ? `Photo ${i + 1}: ` : '') + (g.tip || 'A clearer, closer photo will look more like them.')).join(' ') + ' ');
+    if (retake) {
+      const use = document.createElement('a'); use.href = '#'; use.textContent = 'Use anyway';
+      use.addEventListener('click', (ev) => { ev.preventDefault(); p.useAnyway = true; out.textContent = "OK, we'll use them. You can add better ones anytime."; out.style.color = 'var(--soft)'; });
+      out.append(use);
+    }
+  }
+  document.getElementById('add-pet').addEventListener('click', () => { addPet(); petRows.at(-1).row.querySelector('input').focus(); save(); });
 
   // The form is 4 short steps. Each step is checked before moving on; everything is sent at the end.
   const steps = [...form.querySelectorAll('.step')];
@@ -293,7 +349,10 @@
     }
     if (n === 3) {
       if (!interests()) return 'Please tap at least one hobby or type one in.';
-      if (form.has_pet.value === 'yes' && !v('pet_name')) return "Please add your pet's name (or choose No).";
+      if (form.has_pet.value === 'yes') {
+        if (!petRows.some((p) => p.name())) return "Please add your pet's name (or choose No).";
+        if (petRows.some((p) => !p.name())) return 'Please add a name for each pet, or remove the empty one.';
+      }
     }
     if (n === 4) {
       if (!face().length) return 'Please add a face photo.';
@@ -302,7 +361,10 @@
       for (const [k, what] of [['face', 'face photo'], ['body', 'full-body photo'], ['face2', 'selfie']]) {
         if (grades[k]?.retake && !grades[k].useAnyway) return `Your ${what} isn't quite clear enough yet. Try another, or tap "Use anyway".`;
       }
-      if (form.has_pet.value === 'yes' && !pets().length) return `Please add at least one photo of ${v('pet_name') || 'your pet'}.`;
+      if (form.has_pet.value === 'yes') for (const p of petRows) {
+        if (!p.files().length) return `Please add at least one photo of ${p.name()}.`;
+        if (p.grades.some((g) => g?.retake) && !p.useAnyway) return `A photo of ${p.name()} isn't quite clear enough yet. Try another, or tap "Use anyway".`;
+      }
       if (!['consent_photos', 'consent_controls'].every((k) => form.elements[k].checked)) return 'Please check both boxes above.';
     }
     return null;
@@ -334,7 +396,7 @@
     if (n === 4) {
       const pet = form.has_pet.value === 'yes';
       document.getElementById('pet-photos-box').classList.toggle('hidden', !pet);
-      if (pet) document.getElementById('pet-photos-label').innerHTML = `Photos of ${esc(v('pet_name') || 'your pet')} <span class="muted">(1–3)</span>`;
+      for (const p of petRows) p.label.innerHTML = `Photos of ${esc(p.name() || 'your pet')} <span class="muted">(1–3)</span>`;
     }
     if (n === 4) document.querySelectorAll('img[data-tip]').forEach((img) => { img.src = `assets/img/photo-tips/${form.clothing.value === "women's" ? 'women-' : ''}${img.dataset.tip}`; });
     step = n;
@@ -370,7 +432,8 @@
       if (el.type === 'radio') { if (el.checked) fields[el.name] = el.value; } else if (el.type !== 'checkbox' && el.tagName !== 'BUTTON') fields[el.name] = el.value;
     }
     const chipsNow = Object.fromEntries(CHIPS.map((id) => [id, checked(id)]));
-    try { sessionStorage.setItem(SAVE, JSON.stringify({ fields, chips: chipsNow, step })); } catch {}
+    const petsNow = petRows.map((p) => ({ name: p.name(), kind: p.kind() }));
+    try { sessionStorage.setItem(SAVE, JSON.stringify({ fields, chips: chipsNow, pets: petsNow, step })); } catch {}
   }
   function restoreChips() {
     if (!restoring) return;
@@ -393,45 +456,16 @@
     put();
     if (form.clothing.value) { fillSizes(); put(); }
     document.getElementById('pet').classList.toggle('hidden', form.has_pet.value !== 'yes');
+    for (const p of saved.pets || []) addPet(p.name, p.kind);
     restoreChips();
     loadOptions().then(() => { restoreChips(); restoring = null; save(); });
     show(Math.min(Math.max(Number(saved.step) || 1, 1), steps.length), false);
     if (!form.clothing.value) restoring = null;
   } else show(1, false);
+  if (!petRows.length) addPet(); // one pet row to start; "+ Add another pet" adds up to 3
 
-  // "Did you mean gmail.com?" A mistyped email never gets the confirmation link, so that sign-up is lost (owner, 2026-12-09).
-  const DOMAINS = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'live.com', 'msn.com', 'me.com', 'comcast.net', 'att.net', 'mchsi.com', 'sbcglobal.net', 'protonmail.com'];
-  function distance(a, b) {
-    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-    for (let j = 1; j <= b.length; j++) d[0][j] = j;
-    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
-        i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? d[i - 2][j - 2] + 1 : Infinity);
-    return d[a.length][b.length];
-  }
-  function suggestEmail(email) {
-    const m = email.trim().toLowerCase().match(/^([^@\s]+)@([^@\s]+)$/);
-    if (!m) return null;
-    let domain = m[2].replace(/\.(con|cmo|ocm|vom|comm|co)$/, '.com').replace(/\.(ne|nt|nett)$/, '.net');
-    if (DOMAINS.includes(domain)) return domain === m[2] ? null : `${m[1]}@${domain}`;
-    let best = null, bestD = 3;
-    for (const d of DOMAINS) { const x = distance(domain, d); if (x < bestD) { best = d; bestD = x; } }
-    return best && bestD <= 2 ? `${m[1]}@${best}` : null;
-  }
-  const emailBox = form.elements.email;
-  const emailHint = document.createElement('p'); emailHint.className = 'hint'; emailHint.style.marginTop = '6px';
-  emailBox.after(emailHint);
-  function checkEmail() {
-    const fix = suggestEmail(emailBox.value);
-    emailHint.innerHTML = '';
-    if (!fix) return;
-    emailHint.append('Did you mean ');
-    const b = document.createElement('a'); b.href = '#'; b.textContent = fix + '?';
-    b.addEventListener('click', (ev) => { ev.preventDefault(); emailBox.value = fix; emailHint.innerHTML = ''; save(); });
-    emailHint.append(b);
-  }
-  emailBox.addEventListener('blur', checkEmail);
-  emailBox.addEventListener('input', () => { if (emailHint.textContent) checkEmail(); });
+  // "Did you mean gmail.com?" (assets/app.js): a mistyped email never gets the confirmation link (owner, 2026-12-09).
+  emailTypoHint(form.elements.email, save);
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -443,7 +477,7 @@
     submit.disabled = true;
     showMessage(msg, 'Getting your photos ready…', true);
     const data = new FormData();
-    for (const n of ['name', 'last_name', 'email', 'clothing', 'age', 'zip', 'height_ft', 'height_in', 'occupation', 'top', 'pants', 'inseam', 'shoe', 'dress', 'teams', 'has_pet', 'pet_name', 'pet_kind', 'website', 'code']) {
+    for (const n of ['name', 'last_name', 'email', 'clothing', 'age', 'zip', 'height_ft', 'height_in', 'occupation', 'top', 'pants', 'inseam', 'shoe', 'dress', 'teams', 'has_pet', 'website', 'code']) {
       data.append(n, form.elements[n]?.value ?? '');
     }
     data.append('interest_tags', JSON.stringify(checked('hobbies')));
@@ -456,9 +490,13 @@
     if (form.elements.consent_photos.checked) data.append('consent_photos', 'yes');
     if (form.elements.consent_controls.checked) { data.append('consent_age', 'yes'); data.append('consent_controls', 'yes'); }
     data.append('started_at', String(startedAt));
-    for (const [key, list] of [['face', face()], ['body', body()], ['more', [...face2(), ...more()]], ['pet_photos', form.has_pet.value === 'yes' ? pets() : []]]) {
+    for (const [key, list] of [['face', face()], ['body', body()], ['more', [...face2(), ...more()]]]) {
       for (const f of list) data.append(key, await shrink(f));
     }
+    // Pets: names in `pets`, each one's photos in pet_photos_<i>.
+    const petsNow = form.has_pet.value === 'yes' ? petRows : [];
+    data.append('pets', JSON.stringify(petsNow.map((p) => ({ name: p.name(), kind: p.kind() }))));
+    for (const [i, p] of petsNow.entries()) for (const f of p.files()) data.append(`pet_photos_${i}`, await shrink(f));
     showMessage(msg, 'Sending…', true);
     try {
       const result = await postForm('signup', data);

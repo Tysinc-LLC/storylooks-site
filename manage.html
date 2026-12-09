@@ -34,7 +34,7 @@
       <p class="muted">More good photos make your images more accurate. Please use photos with just you in them, in good daylight, with no sunglasses or hats. For full-body photos, wear something that shows your build (not a baggy coat or hoodie). Your newest photos are used along with the face and full-body photos from when you signed up.</p>
       <div class="choice" style="margin-top:8px;">
         <label><input type="radio" name="kind" value="person" checked><span>Photos of me</span></label>
-        <label id="petchoice" class="hidden"><input type="radio" name="kind" value="pet"><span>Photos of my pet</span></label>
+        <span id="petchoices"></span>
       </div>
       <label class="drop" id="add" style="margin-top:12px;"><input type="file" accept="image/*" multiple><span class="drop-text">Tap to choose photos</span></label>
       <div class="thumbs" id="add-thumbs"></div>
@@ -84,14 +84,10 @@
         <div class="pills" id="d-fav"></div>
         <label for="d-brands" id="d-brands-label">Another store?</label><input id="d-brands" type="text" maxlength="200">
         <details id="d-never-box" style="margin-top:10px;"><summary>Stores you'd never wear</summary><div class="pills" id="d-never" style="margin-top:8px;"></div></details>
-        <label class="check" style="margin-top:14px;"><input type="checkbox" id="d-haspet"><span>A pet in some of my photos</span></label>
-        <div id="d-petbox" class="hidden">
-          <div class="row">
-            <div><label for="d-petname">Pet's name</label><input id="d-petname" type="text" maxlength="40"></div>
-            <div><label for="d-petkind">What kind?</label><input id="d-petkind" type="text" maxlength="80" placeholder="e.g. blue heeler"></div>
-          </div>
-          <p class="fine">Add pet photos above, under Add photos.</p>
-        </div>
+        <span class="label" style="margin-top:14px;">Pets in some of my photos <span class="muted">(up to 3; one shows in a look at a time)</span></span>
+        <div id="d-pets"></div>
+        <button type="button" class="btn ghost small" id="d-addpet" style="margin-top:8px;">+ Add a pet</button>
+        <p class="fine">Add each pet's photos above, under Add photos.</p>
         <p class="fine">To change your email, write to hello@storylooks.com.</p>
         <div class="actions"><button class="btn" type="submit" id="d-save">Save my details</button></div>
       </form>
@@ -189,7 +185,28 @@
   }
   const currentSizes = () => ({ top: $('d-top').value, shoe: $('d-shoe').value, pants: $('d-pants').value, inseam: $('d-inseam').value, dress: $('d-dress').value });
   document.querySelectorAll('input[name="d-clothing"]').forEach((r) => r.addEventListener('change', () => fillSizes(currentSizes())));
-  $('d-haspet').addEventListener('change', () => $('d-petbox').classList.toggle('hidden', !$('d-haspet').checked));
+  // Pets (owner, 2026-12-09): up to 3 rows of name + kind; removing one deletes its photos when saved.
+  function petRow(p = {}) {
+    if ($('d-pets').children.length >= 3) return;
+    const row = el('div', 'pet-row');
+    row.dataset.id = p.id || '';
+    row.innerHTML = `<div class="row"><div><label>Pet's name</label><input class="pn" type="text" maxlength="40"></div>
+      <div><label>What kind?</label><input class="pk" type="text" maxlength="80" placeholder="e.g. blue heeler"></div></div>`;
+    row.querySelector('.pn').value = p.name || ''; row.querySelector('.pk').value = p.kind || '';
+    const rm = el('button', 'linkish', 'Remove this pet'); rm.type = 'button';
+    rm.addEventListener('click', () => {
+      if (row.dataset.id && !confirm(`Remove ${row.querySelector('.pn').value || 'this pet'}? Their photos are deleted for good when you save.`)) return;
+      row.remove(); $('d-addpet').classList.remove('hidden');
+    });
+    row.append(rm); $('d-pets').append(row);
+    $('d-addpet').classList.toggle('hidden', $('d-pets').children.length >= 3);
+  }
+  $('d-addpet').addEventListener('click', () => petRow());
+  const petsInForm = () => [...$('d-pets').children].map((row) => ({ id: row.dataset.id || undefined, name: row.querySelector('.pn').value.trim(), kind: row.querySelector('.pk').value.trim() })).filter((p) => p.name);
+  // "Photos of me" plus one choice per pet for Add photos.
+  function drawPetChoices(pets) {
+    $('petchoices').innerHTML = (pets || []).map((p) => `<label><input type="radio" name="kind" value="pet:${p.id}"><span>Photos of ${p.name.replace(/[&<>"]/g, '')}</span></label>`).join('');
+  }
   $('d-open').addEventListener('click', async () => {
     $('d-open').disabled = true;
     const r = await postJSON('account', { t, action: 'details' });
@@ -237,8 +254,9 @@
       for (const id of ['d-fav', 'd-fav-label', 'd-never-box']) $(id).classList.add('hidden');
       $('d-brands-label').textContent = 'Up to 3 favorite clothing brands or stores';
     }
-    $('d-haspet').checked = !!details.pet; $('d-petbox').classList.toggle('hidden', !details.pet);
-    $('d-petname').value = details.pet?.name || ''; $('d-petkind').value = details.pet?.kind || '';
+    $('d-pets').innerHTML = '';
+    for (const p of details.pets || (details.pet ? [details.pet] : [])) petRow(p);
+    $('d-addpet').classList.toggle('hidden', $('d-pets').children.length >= 3);
     $('d-questions').innerHTML = '';
     for (const q of r.questions) {
       const picked = details.answers[q.id] || [];
@@ -274,12 +292,12 @@
         favorite_brands: [...picks.fav, ...$('d-brands').value.split(/[,;]+/).map((b) => b.trim()).filter(Boolean)].slice(0, 3),
         never_brands: [...picks.never],
       } : { interests: $('d-interests').value, brands: $('d-brands').value }),
-      pet: $('d-haspet').checked ? { name: $('d-petname').value, kind: $('d-petkind').value } : null,
+      pets: petsInForm(),
     } });
     $('d-save').disabled = false;
     showMessage(msg, r.message || 'Something went wrong.', r.ok);
     scrollTo(0, 0);
-    if (r.ok) { $('dform').classList.add('hidden'); $('d-open').classList.remove('hidden'); if (r.ok && $('d-haspet').checked) $('petchoice').classList.remove('hidden'); }
+    if (r.ok) { $('dform').classList.add('hidden'); $('d-open').classList.remove('hidden'); load(); if (pass) showPhotos(); }
   });
 
   document.getElementById('sale-alerts').addEventListener('change', async (e) => {
@@ -294,7 +312,7 @@
     if (!r.ok) { showMessage(msg, r.message, false); return; }
     document.getElementById('name').textContent = r.name;
     document.getElementById('email').textContent = r.email;
-    if (r.pet) document.getElementById('petchoice').classList.remove('hidden');
+    drawPetChoices(r.pets || []);
     showStatus(r.status);
     document.getElementById('sale-alerts').checked = r.sale_alerts !== false;
     if (r.has_app) { document.getElementById('delivery').classList.remove('hidden'); showDelivery(r.delivery); }
@@ -414,8 +432,14 @@
     }
     const extras = el('div', 'photo-grid');
     person.filter((p) => p.role === 'extra').forEach((p) => extras.append(tile(p, null, remove(p))));
-    const pets = el('div', 'photo-grid');
-    r.photos.filter((p) => p.kind === 'pet').forEach((p) => pets.append(tile(p, null, remove(p))));
+    // Each pet's photos under its name, with the check's tip when one could be better.
+    const petBlocks = (r.pets || []).flatMap((pet) => {
+      const grid = el('div', 'photo-grid');
+      const mine = r.photos.filter((p) => p.kind === 'pet' && p.pet_id === pet.id);
+      mine.forEach((p) => grid.append(tile(p, null, remove(p))));
+      const tips = mine.filter((p) => p.tip).map((p) => p.tip);
+      return mine.length ? [el('p', 'fine', `Photos of ${pet.name} (we keep the best 3):`), grid, ...(tips.length ? [el('p', 'hint', [...new Set(tips)].join(' '))] : [])] : [];
+    });
     // Their own ring and tattoo close-ups (owner, 2026-11-29): used when their quick-question answers say to show them.
     // Not face photos, so no photo check.
     const closeup = (role, text) => {
@@ -443,7 +467,7 @@
     box.replaceChildren(
       el('p', 'fine', 'Only you can see these. Used for every look:'), main,
       ...(extras.children.length ? [el('p', 'fine', 'More photos of you (up to 8 are kept; past that, we keep the clearest ones):'), extras] : []),
-      ...(pets.children.length ? [el('p', 'fine', 'Pet photos:'), pets] : []),
+      ...petBlocks,
       el('h3', '', 'Ring and tattoos'),
       el('p', 'fine', "Optional. If you said you'd like your ring or tattoos in your looks, a close-up helps the AI get them right. Ring: a close-up of your hand wearing it (not the ring by itself), in good light. Tattoos: just the tattoo, straight on."),
       ...(bodyGrid.children.length ? [bodyGrid] : []),
@@ -461,12 +485,14 @@
     const data = new FormData();
     data.append('t', t);
     data.append('action', 'photos');
-    data.append('kind', document.querySelector('input[name=kind]:checked').value);
-    const kind = document.querySelector('input[name=kind]:checked').value;
+    const choice = document.querySelector('input[name=kind]:checked').value;
+    const kind = choice.startsWith('pet:') ? 'pet' : 'person';
+    data.append('kind', kind);
+    if (kind === 'pet') data.append('pet_id', choice.slice(4));
     const shrunk = []; for (const f of files) shrunk.push(await shrink(f));
     for (const f of shrunk) data.append('photos', f);
-    // A quick tip if one of the new photos of them could be better (pets aren't checked).
-    const tips = kind === 'person' ? await Promise.all(shrunk.map((f) => { const g = new FormData(); g.append('role', 'extra'); g.append('photo', f); return postForm('photo-grade', g).catch(() => ({})); })) : [];
+    // A quick tip if one of the new photos could be better (pets too since 2026-12-09: just that pet, clear).
+    const tips = await Promise.all(shrunk.map((f) => { const g = new FormData(); g.append('role', kind === 'pet' ? 'pet' : 'extra'); g.append('photo', f); return postForm('photo-grade', g).catch(() => ({})); }));
     const weak = tips.find((x) => x.ok && !x.good && x.tip);
     const r = await postForm('account', data);
     btn.disabled = false;

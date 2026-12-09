@@ -34,10 +34,11 @@
   <p class="fine center" style="margin-top:24px;">New to StoryLooks? <a href="join.html">Join free</a> · <a href="help.html">Help</a></p>
 </div>
 
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=20261209"></script>
 <script>
   const msg = document.getElementById('msg');
   const emailIn = document.getElementById('email');
+  emailTypoHint(emailIn); // "Did you mean gmail.com?" (assets/app.js)
   const codeIn = document.getElementById('code');
   const stepEmail = document.getElementById('step-email');
   const stepCode = document.getElementById('step-code');

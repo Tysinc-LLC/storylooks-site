@@ -312,3 +312,40 @@ function waitingCard(look, label) {
   }
   return card;
 }
+
+// "Did you mean gmail.com?" under an email box (owner, 2026-12-09): a mistyped email never gets our email, so that
+// sign-up or sign-in is lost. Checked when they leave the box; one tap fixes it.
+const EMAIL_DOMAINS = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'live.com', 'msn.com', 'me.com', 'comcast.net', 'att.net', 'mchsi.com', 'sbcglobal.net', 'protonmail.com'];
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? d[i - 2][j - 2] + 1 : Infinity);
+  return d[a.length][b.length];
+}
+function suggestEmail(email) {
+  const m = String(email).trim().toLowerCase().match(/^([^@\s]+)@([^@\s]+)$/);
+  if (!m) return null;
+  const domain = m[2].replace(/\.(con|cmo|ocm|vom|comm|co)$/, '.com').replace(/\.(ne|nt|nett)$/, '.net');
+  if (EMAIL_DOMAINS.includes(domain)) return domain === m[2] ? null : `${m[1]}@${domain}`;
+  let best = null, bestD = 3;
+  for (const d of EMAIL_DOMAINS) { const x = editDistance(domain, d); if (x < bestD) { best = d; bestD = x; } }
+  return best && bestD <= 2 ? `${m[1]}@${best}` : null;
+}
+function emailTypoHint(box, onFix) {
+  const hint = document.createElement('p'); hint.className = 'hint'; hint.style.marginTop = '6px';
+  box.after(hint);
+  const check = () => {
+    const fix = suggestEmail(box.value);
+    hint.innerHTML = '';
+    if (!fix) return;
+    hint.append('Did you mean ');
+    const b = document.createElement('a'); b.href = '#'; b.textContent = fix + '?';
+    b.addEventListener('click', (ev) => { ev.preventDefault(); box.value = fix; hint.innerHTML = ''; onFix?.(); });
+    hint.append(b);
+  };
+  box.addEventListener('blur', check);
+  box.addEventListener('input', () => { if (hint.textContent) check(); });
+  return check;
+}

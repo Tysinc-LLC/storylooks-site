@@ -231,3 +231,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 #hobbies .group-title { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft, #7a6f64); margin: 14px 0 6px; }
 .choice.small span { padding: 6px 12px; font-size: 14px; }
 details summary { cursor: pointer; }
+/* Pets on sign-up (2026-12-09): a row per pet with a small remove link. */
+.pet-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pet-row:last-child { border-bottom: 0; }
+.linkish { background: none; border: 0; padding: 4px 0; margin-top: 4px; color: var(--soft); text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; }
