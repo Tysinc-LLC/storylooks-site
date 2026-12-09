@@ -75,6 +75,10 @@
         <label for="dress">Dress size <span class="muted">(optional)</span></label>
         <select id="dress" name="dress"></select>
       </div>
+      <span class="label">Which sounds like your style? <span class="muted">(tap any)</span></span>
+      <div class="choice" id="style-words"></div>
+      <span class="label">What do you usually spend on one piece of clothing?</span>
+      <div class="choice" id="spend"></div>
     </div>
 
     <div class="panel step hidden" data-step="3">
@@ -127,29 +131,17 @@
       <p class="muted">This is what makes the scenes feel like your week.</p>
       <label for="occupation">What do you do for work? <span class="muted">(optional)</span></label>
       <input id="occupation" name="occupation" type="text" placeholder="e.g. Farmer, nurse, teacher">
-      <span class="label">Hobbies and interests <span class="muted">(tap any that fit)</span></span>
-      <div class="choice" id="hobbies">
-        <label><input type="checkbox" value="Hunting"><span>Hunting</span></label>
-        <label><input type="checkbox" value="Fishing"><span>Fishing</span></label>
-        <label><input type="checkbox" value="Camping"><span>Camping</span></label>
-        <label><input type="checkbox" value="Hiking"><span>Hiking</span></label>
-        <label><input type="checkbox" value="Golf"><span>Golf</span></label>
-        <label><input type="checkbox" value="Gardening"><span>Gardening</span></label>
-        <label><input type="checkbox" value="Cooking"><span>Cooking</span></label>
-        <label><input type="checkbox" value="Travel"><span>Travel</span></label>
-        <label><input type="checkbox" value="Sports"><span>Sports</span></label>
-        <label><input type="checkbox" value="Working out"><span>Working out</span></label>
-        <label><input type="checkbox" value="Music"><span>Music</span></label>
-        <label><input type="checkbox" value="Reading"><span>Reading</span></label>
-        <label><input type="checkbox" value="DIY projects"><span>DIY projects</span></label>
-        <label><input type="checkbox" value="Horses"><span>Horses</span></label>
-        <label><input type="checkbox" value="Boating"><span>Boating</span></label>
-        <label><input type="checkbox" value="Church"><span>Church</span></label>
-      </div>
+      <span class="label">Hobbies and interests <span class="muted">(tap all that fit)</span></span>
+      <div id="hobbies"></div>
       <label for="interests_more">Anything else? <span class="muted">(optional)</span></label>
       <input id="interests_more" name="interests_more" type="text" placeholder="e.g. Iowa State football, antiques, coaching softball">
-      <label for="brands">Up to 3 favorite clothing brands or stores <span class="muted">(optional)</span></label>
-      <input id="brands" name="brands" type="text" placeholder="e.g. Carhartt, J.Crew, Target">
+      <span class="label">Up to 3 favorite stores <span class="muted">(optional)</span></span>
+      <div class="choice small" id="fav-brands"></div>
+      <input id="brands" name="brands" type="text" placeholder="Another store? Type it here" aria-label="Another favorite store" style="margin-top:8px;">
+      <details id="never-box" style="margin-top:10px;">
+        <summary>Any stores you'd never wear? <span class="muted">(optional)</span></summary>
+        <div class="choice small" id="never-brands" style="margin-top:8px;"></div>
+      </details>
       <label for="teams">Favorite sports teams <span class="muted">(optional)</span></label>
       <input id="teams" name="teams" type="text">
       <span class="label">Do you have a pet you'd like in some of your photos?</span>
@@ -245,9 +237,52 @@
   let step = 1;
   const v = (n) => (form.elements[n]?.value || '').trim();
 
-  // Hobbies = the tapped choices plus anything typed.
-  const interests = () => [...document.querySelectorAll('#hobbies input:checked')].map((i) => i.value)
-    .concat(v('interests_more') ? [v('interests_more')] : []).join(', ');
+  // Interests, stores, style and budget buttons come from the server (signup?options), for the clothing picked in
+  // step 1 (owner, 2026-12-09). Interests save as tag ids; typed extras go in "Anything else?".
+  const checked = (id) => [...document.querySelectorAll(`#${id} input:checked`)].map((i) => i.value);
+  const interests = () => checked('hobbies').concat(v('interests_more') ? [v('interests_more')] : []).join(', ');
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const chips = (id, list, type = 'checkbox') => {
+    const keep = new Set(checked(id));
+    document.getElementById(id).innerHTML = list.map(([value, label]) =>
+      `<label><input type="${type}" name="${id}" value="${esc(value)}"${keep.has(String(value)) ? ' checked' : ''}><span>${esc(label)}</span></label>`).join('');
+  };
+  let options = null, optionsFor = null;
+  const FALLBACK = { style_words: ['Classic', 'Casual', 'Sporty', 'Outdoorsy', 'Western', 'Workwear', 'Trendy', 'Dressy'], spend: ['Under $50', '$50–100', '$100–200', '$200+'],
+    interests: [{ title: '', items: ['Hunting', 'Fishing', 'Camping', 'Hiking', 'Boating', 'Skiing', 'Golf', 'Gym', 'Running', 'Football', 'Tailgating', 'Farmers markets', 'Dining out', 'Concerts', 'Shopping', 'Cooking', 'Gardening', 'Crafts', 'Reading', "Kids' activities", 'Family time', 'Church', 'Travel'].map((l) => ({ id: l, label: l })) }], brands: [] };
+  function drawOptions() {
+    const o = options || FALLBACK;
+    chips('style-words', o.style_words.map((x) => [x, x]));
+    chips('spend', o.spend.map((x) => [x, x]), 'radio');
+    const keep = new Set(checked('hobbies'));
+    document.getElementById('hobbies').innerHTML = o.interests.map((g) => (g.title ? `<div class="group-title">${esc(g.title)}</div>` : '') +
+      `<div class="choice">${g.items.map((i) => `<label><input type="checkbox" value="${esc(i.id)}"${keep.has(i.id) ? ' checked' : ''}><span>${esc(i.label)}</span></label>`).join('')}</div>`).join('');
+    chips('fav-brands', o.brands.map((b) => [b, b]));
+    chips('never-brands', o.brands.map((b) => [b, b]));
+    document.getElementById('fav-brands').style.display = o.brands.length ? '' : 'none';
+    document.getElementById('never-box').style.display = o.brands.length ? '' : 'none';
+    document.getElementById('brands').placeholder = o.brands.length ? 'Another store? Type it here' : 'e.g. Madewell, Carhartt';
+  }
+  async function loadOptions() {
+    const c = form.clothing.value;
+    if (!c || c === optionsFor) return;
+    optionsFor = c;
+    try {
+      const r = await fetch(`${API}/signup?options=1&clothing=${encodeURIComponent(c)}`).then((x) => x.json());
+      options = r.ok ? r : null;
+    } catch { options = null; }
+    drawOptions();
+  }
+  drawOptions();
+  // At most 3 favorites; a store can't be both a favorite and never-wear.
+  form.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.name === 'fav-brands' && t.checked && checked('fav-brands').length + (v('brands') ? 1 : 0) > 3) { t.checked = false; showMessage(msg, 'Pick up to 3 favorite stores.', false); }
+    if (t.name === 'fav-brands' || t.name === 'never-brands') {
+      const other = document.querySelector(`#${t.name === 'fav-brands' ? 'never-brands' : 'fav-brands'} input[value="${CSS.escape(t.value)}"]`);
+      if (t.checked && other) other.checked = false;
+    }
+  });
 
   function problem(n) {
     if (n === 1) {
@@ -263,6 +298,8 @@
     if (n === 2) {
       if (!v('height_ft') || !v('height_in')) return 'Please choose your height in feet and inches.';
       for (const [k, label] of [['top', 'top size'], ['shoe', 'shoe size'], ['pants', 'pants size']]) if (!v(k)) return `Please choose your ${label}.`;
+      if (!checked('style-words').length) return 'Please tap at least one style that sounds like you.';
+      if (!checked('spend').length) return 'Please choose what you usually spend on one piece.';
     }
     if (n === 3) {
       if (!face().length) return 'Please add a face photo.';
@@ -301,7 +338,7 @@
   }
 
   function show(n, scroll = true) {
-    if (n === 2) fillSizes();
+    if (n === 2) { fillSizes(); loadOptions(); }
     step = n;
     steps.forEach((el) => el.classList.toggle('hidden', Number(el.dataset.step) !== n));
     document.querySelectorAll('.steps-bar span').forEach((el, i) => el.classList.toggle('on', i < n));
@@ -331,10 +368,15 @@
     submit.disabled = true;
     showMessage(msg, 'Getting your photos ready…', true);
     const data = new FormData();
-    for (const n of ['name', 'last_name', 'email', 'clothing', 'age', 'zip', 'height_ft', 'height_in', 'occupation', 'top', 'pants', 'inseam', 'shoe', 'dress', 'brands', 'teams', 'has_pet', 'pet_name', 'pet_kind', 'website', 'code']) {
+    for (const n of ['name', 'last_name', 'email', 'clothing', 'age', 'zip', 'height_ft', 'height_in', 'occupation', 'top', 'pants', 'inseam', 'shoe', 'dress', 'teams', 'has_pet', 'pet_name', 'pet_kind', 'website', 'code']) {
       data.append(n, form.elements[n]?.value ?? '');
     }
-    data.append('interests', interests());
+    data.append('interest_tags', JSON.stringify(checked('hobbies')));
+    data.append('interests_more', v('interests_more'));
+    data.append('favorite_brands', JSON.stringify(checked('fav-brands').concat(v('brands').split(/[,;]+/).map((b) => b.trim()).filter(Boolean)).slice(0, 3)));
+    data.append('never_brands', JSON.stringify(checked('never-brands')));
+    data.append('spend', checked('spend')[0] || '');
+    data.append('style_words', JSON.stringify(checked('style-words')));
     for (const n of ['consent_age', 'consent_photos', 'consent_controls']) if (form.elements[n].checked) data.append(n, 'yes');
     data.append('started_at', String(startedAt));
     for (const [key, list] of [['face', face()], ['body', body()], ['more', [...face2(), ...more()]], ['pet_photos', form.has_pet.value === 'yes' ? pets() : []]]) {

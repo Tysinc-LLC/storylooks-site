@@ -76,9 +76,14 @@
         <div id="d-questions"></div>
         <h3 style="margin:22px 0 6px;">Your life</h3>
         <label for="d-job">What do you do for work?</label><input id="d-job" type="text" maxlength="100">
-        <label for="d-interests">Hobbies and interests</label><input id="d-interests" type="text" maxlength="500">
+        <span class="label">Hobbies and interests</span>
+        <div id="d-hobbies"></div>
+        <label for="d-interests" id="d-interests-label">Anything else?</label><input id="d-interests" type="text" maxlength="300">
         <label for="d-teams">Favorite sports teams</label><input id="d-teams" type="text" maxlength="200">
-        <label for="d-brands">Up to 3 favorite clothing brands or stores</label><input id="d-brands" type="text" maxlength="200">
+        <span class="label" id="d-fav-label">Up to 3 favorite stores</span>
+        <div class="pills" id="d-fav"></div>
+        <label for="d-brands" id="d-brands-label">Another store?</label><input id="d-brands" type="text" maxlength="200">
+        <details id="d-never-box" style="margin-top:10px;"><summary>Stores you'd never wear</summary><div class="pills" id="d-never" style="margin-top:8px;"></div></details>
         <label class="check" style="margin-top:14px;"><input type="checkbox" id="d-haspet"><span>A pet in some of my photos</span></label>
         <div id="d-petbox" class="hidden">
           <div class="row">
@@ -198,6 +203,40 @@
     fillSizes(details.sizes || {});
     $('d-job').value = details.occupation || ''; $('d-interests').value = details.interests || '';
     $('d-teams').value = details.teams || ''; $('d-brands').value = details.brands || '';
+    // Buttons for interests and stores (2026-12-09), from the server's options.
+    opts = r.options || null;
+    const pill = (text, on, tap) => { const b = document.createElement('button'); b.type = 'button'; b.className = `pill${on ? ' on' : ''}`; b.textContent = text; b.addEventListener('click', () => tap(b)); return b; };
+    if (opts) {
+      picks.tags = new Set(details.interest_tags || []);
+      const known = new Set(opts.brands);
+      picks.fav = new Set((details.favorite_brands || []).filter((b) => known.has(b)));
+      picks.never = new Set(details.never_brands || []);
+      $('d-interests').value = details.interests_other || '';
+      $('d-brands').value = (details.favorite_brands || []).filter((b) => !known.has(b)).join(', ');
+      $('d-hobbies').innerHTML = '';
+      for (const g of opts.interests) {
+        const t2 = document.createElement('div'); t2.className = 'muted'; t2.style.cssText = 'font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:12px 0 6px;'; t2.textContent = g.title;
+        const row = document.createElement('div'); row.className = 'pills';
+        for (const i of g.items) row.append(pill(i.label, picks.tags.has(i.id), (b) => { picks.tags.has(i.id) ? picks.tags.delete(i.id) : picks.tags.add(i.id); b.classList.toggle('on'); }));
+        $('d-hobbies').append(t2, row);
+      }
+      const brandRow = (id, set, other, max) => {
+        $(id).innerHTML = '';
+        for (const name of opts.brands) $(id).append(pill(name, set.has(name), (b) => {
+          if (set.has(name)) { set.delete(name); b.classList.remove('on'); return; }
+          if (set.size >= max) { showMessage(msg, `Pick up to ${max}.`, false); return; }
+          set.add(name); b.classList.add('on');
+          if (other.delete(name)) drawBrands();
+        }));
+      };
+      const drawBrands = () => { brandRow('d-fav', picks.fav, picks.never, 3); brandRow('d-never', picks.never, picks.fav, 10); };
+      drawBrands();
+      $('d-never-box').open = picks.never.size > 0;
+    } else {
+      $('d-hobbies').innerHTML = ''; $('d-interests-label').textContent = 'Hobbies and interests';
+      for (const id of ['d-fav', 'd-fav-label', 'd-never-box']) $(id).classList.add('hidden');
+      $('d-brands-label').textContent = 'Up to 3 favorite clothing brands or stores';
+    }
     $('d-haspet').checked = !!details.pet; $('d-petbox').classList.toggle('hidden', !details.pet);
     $('d-petname').value = details.pet?.name || ''; $('d-petkind').value = details.pet?.kind || '';
     $('d-questions').innerHTML = '';
@@ -221,6 +260,7 @@
     }
     $('d-open').classList.add('hidden'); $('dform').classList.remove('hidden');
   });
+  let opts = null; const picks = { tags: new Set(), fav: new Set(), never: new Set() };
   $('dform').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('d-save').disabled = true;
@@ -228,7 +268,12 @@
       first_name: $('d-first').value, last_name: $('d-last').value,
       clothing: document.querySelector('input[name="d-clothing"]:checked')?.value, age: $('d-age').value, birth_year: String($('d-age').value) === String(details.age ?? '') ? details.birth_year : null, zip: $('d-zip').value,
       height_ft: $('d-ft').value, height_in: $('d-in').value, sizes: currentSizes(), answers: details.answers,
-      occupation: $('d-job').value, interests: $('d-interests').value, teams: $('d-teams').value, brands: $('d-brands').value,
+      occupation: $('d-job').value, teams: $('d-teams').value,
+      ...(opts ? {
+        interest_tags: [...picks.tags], interests_other: $('d-interests').value,
+        favorite_brands: [...picks.fav, ...$('d-brands').value.split(/[,;]+/).map((b) => b.trim()).filter(Boolean)].slice(0, 3),
+        never_brands: [...picks.never],
+      } : { interests: $('d-interests').value, brands: $('d-brands').value }),
       pet: $('d-haspet').checked ? { name: $('d-petname').value, kind: $('d-petkind').value } : null,
     } });
     $('d-save').disabled = false;
