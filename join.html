@@ -82,6 +82,34 @@
     </div>
 
     <div class="panel step hidden" data-step="3">
+      <h2>Your life</h2>
+      <p class="muted">This is what makes the scenes feel like your week.</p>
+      <label for="occupation">What do you do for work? <span class="muted">(optional)</span></label>
+      <input id="occupation" name="occupation" type="text" placeholder="e.g. Farmer, nurse, teacher">
+      <span class="label">Hobbies and interests <span class="muted">(tap all that fit)</span></span>
+      <div id="hobbies"></div>
+      <label for="interests_more">Anything else? <span class="muted">(optional)</span></label>
+      <input id="interests_more" name="interests_more" type="text" placeholder="e.g. antiques, softball, woodworking">
+      <label for="brands">A few favorite brands or stores <span class="muted">(optional)</span></label>
+      <input id="brands" name="brands" type="text" placeholder="e.g. Madewell, Carhartt, Target">
+      <label for="teams">Favorite sports teams <span class="muted">(optional)</span></label>
+      <input id="teams" name="teams" type="text">
+      <span class="label">Do you have a pet you'd like in some of your photos?</span>
+      <div class="choice">
+        <label><input type="radio" name="has_pet" value="yes"><span>Yes</span></label>
+        <label><input type="radio" name="has_pet" value="no" checked><span>No</span></label>
+      </div>
+      <div id="pet" class="hidden">
+        <div class="row">
+          <div><label for="pet_name">Pet's name</label><input id="pet_name" name="pet_name" type="text" placeholder="Buddy"></div>
+          <div><label for="pet_kind">What kind?</label><input id="pet_kind" name="pet_kind" type="text" placeholder="Golden retriever"></div>
+        </div>
+      </div>
+
+      <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    </div>
+
+    <div class="panel step hidden" data-step="4">
       <h2>Your photos</h2>
       <!-- Owner, 2026-12-05: make it clear these photos decide how much the looks look like them, so people take them seriously. -->
       <div class="note photo-why">
@@ -124,41 +152,20 @@
       <p class="hint">More photos = more accurate images. The best kind: have someone take one with the back camera from 4-6 feet away, in daylight, facing the camera. Another full-body shot helps too.</p>
       <label class="drop" id="more"><input type="file" accept="image/*" multiple><span class="drop-text">Tap to add more photos</span></label>
       <div class="thumbs" id="more-thumbs"></div>
-    </div>
-
-    <div class="panel step hidden" data-step="4">
-      <h2>Your life</h2>
-      <p class="muted">This is what makes the scenes feel like your week.</p>
-      <label for="occupation">What do you do for work? <span class="muted">(optional)</span></label>
-      <input id="occupation" name="occupation" type="text" placeholder="e.g. Farmer, nurse, teacher">
-      <span class="label">Hobbies and interests <span class="muted">(tap all that fit)</span></span>
-      <div id="hobbies"></div>
-      <label for="interests_more">Anything else? <span class="muted">(optional)</span></label>
-      <input id="interests_more" name="interests_more" type="text" placeholder="e.g. antiques, softball, woodworking">
-      <label for="brands">A few favorite brands or stores <span class="muted">(optional)</span></label>
-      <input id="brands" name="brands" type="text" placeholder="e.g. Madewell, Carhartt, Target">
-      <label for="teams">Favorite sports teams <span class="muted">(optional)</span></label>
-      <input id="teams" name="teams" type="text">
-      <span class="label">Do you have a pet you'd like in some of your photos?</span>
-      <div class="choice">
-        <label><input type="radio" name="has_pet" value="yes"><span>Yes</span></label>
-        <label><input type="radio" name="has_pet" value="no" checked><span>No</span></label>
-      </div>
-      <div id="pet" class="hidden">
-        <div class="row">
-          <div><label for="pet_name">Pet's name</label><input id="pet_name" name="pet_name" type="text" placeholder="Buddy"></div>
-          <div><label for="pet_kind">What kind?</label><input id="pet_kind" name="pet_kind" type="text" placeholder="Golden retriever"></div>
-        </div>
-        <span class="label">Pet photos <span class="muted">(1–3)</span></span>
+      <!-- Pet photos come after their own photos (owner, 2026-12-09: photos are the last step). -->
+      <div id="pet-photos-box" class="hidden">
+        <span class="label" id="pet-photos-label">Photos of your pet <span class="muted">(1–3)</span></span>
         <label class="drop" id="petphotos"><input type="file" accept="image/*" multiple><span class="drop-text">Tap to add pet photos</span></label>
         <div class="thumbs" id="petphotos-thumbs"></div>
       </div>
 
+      <!-- Two boxes (owner, 2026-12-09). The photo permission stays on its own: face photos are biometric data in some
+           states (Illinois, Texas, Washington), which expect a separate written OK. Same promises as before, fewer words,
+           so the consent version is unchanged. -->
       <h3 style="margin-top:28px;">Almost done</h3>
-      <label class="check"><input type="checkbox" name="consent_age" value="yes"> I'm 18 or older. Every person photo I add is of me only (no other people or children), and any pet photos are of my own pet.</label>
-      <label class="check"><input type="checkbox" name="consent_photos" value="yes"> I give StoryLooks (Tysinc LLC) written permission to collect and use my face and body photos, and the details of my face and body in them, only to make AI images of me. They're processed by Google's AI and kept private: never sold, never posted, and not viewed by anyone at StoryLooks unless I ask for help or an automated safety check flags a possible problem. They're deleted when I delete my account or after 12 months without using StoryLooks.</label>
-      <label class="check"><input type="checkbox" name="consent_controls" value="yes"> <span>I agree to the <a href="terms.html" target="_blank">Terms of Service</a> (including one-on-one arbitration) and the <a href="privacy.html" target="_blank">Privacy Policy</a>, and I understand I can pause or delete all my photos and data at any time.</span></label>
-      <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <label class="check"><input type="checkbox" name="consent_photos" value="yes"> <span>I give StoryLooks (Tysinc LLC) written permission to use my photos, including the details of my face and body in them, only to make AI images of me. They're processed by Google's AI, never sold or posted, and deleted when I delete my account or after 12 months without using StoryLooks.</span></label>
+      <label class="check"><input type="checkbox" name="consent_controls" value="yes"> <span>I'm 18 or older, my photos are of me only (no other people or children; any pet is my own), and I agree to the <a href="terms.html" target="_blank">Terms of Service</a> (including one-on-one arbitration) and the <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label>
+      <p class="fine" style="margin-top:4px;">You can pause or delete your photos and data anytime.</p>
     </div>
 
     <div id="msg" class="hidden" role="alert"></div>
@@ -262,6 +269,7 @@
       options = r.ok ? r : null;
     } catch { options = null; }
     drawOptions();
+    if (typeof restoreChips === 'function') restoreChips();
   }
   drawOptions();
 
@@ -284,17 +292,18 @@
       if (!checked('spend').length) return 'Please choose what you usually spend on one piece.';
     }
     if (n === 3) {
+      if (!interests()) return 'Please tap at least one hobby or type one in.';
+      if (form.has_pet.value === 'yes' && !v('pet_name')) return "Please add your pet's name (or choose No).";
+    }
+    if (n === 4) {
       if (!face().length) return 'Please add a face photo.';
       if (!body().length) return 'Please add a full-body photo.';
       if (!face2().length) return 'Please take a quick selfie.';
       for (const [k, what] of [['face', 'face photo'], ['body', 'full-body photo'], ['face2', 'selfie']]) {
         if (grades[k]?.retake && !grades[k].useAnyway) return `Your ${what} isn't quite clear enough yet. Try another, or tap "Use anyway".`;
       }
-    }
-    if (n === 4) {
-      if (!interests()) return 'Please tap at least one hobby or type one in.';
-      if (form.has_pet.value === 'yes' && (!v('pet_name') || !pets().length)) return "Please add your pet's name and at least one photo (or choose No).";
-      if (!['consent_age', 'consent_photos', 'consent_controls'].every((k) => form.elements[k].checked)) return 'Please check the three boxes above.';
+      if (form.has_pet.value === 'yes' && !pets().length) return `Please add at least one photo of ${v('pet_name') || 'your pet'}.`;
+      if (!['consent_photos', 'consent_controls'].every((k) => form.elements[k].checked)) return 'Please check both boxes above.';
     }
     return null;
   }
@@ -322,8 +331,14 @@
   function show(n, scroll = true) {
     if (n === 2) { fillSizes(); loadOptions(); }
     // Photo examples of a woman for women's clothing, a man for men's (owner, 2026-12-09).
-    if (n === 3) document.querySelectorAll('img[data-tip]').forEach((img) => { img.src = `assets/img/photo-tips/${form.clothing.value === "women's" ? 'women-' : ''}${img.dataset.tip}`; });
+    if (n === 4) {
+      const pet = form.has_pet.value === 'yes';
+      document.getElementById('pet-photos-box').classList.toggle('hidden', !pet);
+      if (pet) document.getElementById('pet-photos-label').innerHTML = `Photos of ${esc(v('pet_name') || 'your pet')} <span class="muted">(1–3)</span>`;
+    }
+    if (n === 4) document.querySelectorAll('img[data-tip]').forEach((img) => { img.src = `assets/img/photo-tips/${form.clothing.value === "women's" ? 'women-' : ''}${img.dataset.tip}`; });
     step = n;
+    save();
     steps.forEach((el) => el.classList.toggle('hidden', Number(el.dataset.step) !== n));
     document.querySelectorAll('.steps-bar span').forEach((el, i) => el.classList.toggle('on', i < n));
     document.getElementById('step-label').textContent = `Step ${n} of ${steps.length}`;
@@ -340,7 +355,83 @@
     show(step + 1);
   });
   back.addEventListener('click', () => show(step - 1));
-  show(1, false);
+
+  // Answers are kept on this phone while they sign up (sessionStorage: this tab only, never sent anywhere), because
+  // opening the camera for the selfie can make iPhone Safari reload the page and wipe the form (owner, 2026-12-09).
+  // Photos and the agreement boxes aren't kept.
+  const SAVE = 'sl_join', CHIPS = ['hobbies', 'style-words', 'spend'];
+  const SKIP = new Set(['website', 'consent_photos', 'consent_controls']);
+  let restoring = null;
+  function save() {
+    if (restoring) return;
+    const fields = {};
+    for (const el of form.elements) {
+      if (!el.name || SKIP.has(el.name) || el.type === 'file' || CHIPS.includes(el.name)) continue;
+      if (el.type === 'radio') { if (el.checked) fields[el.name] = el.value; } else if (el.type !== 'checkbox' && el.tagName !== 'BUTTON') fields[el.name] = el.value;
+    }
+    const chipsNow = Object.fromEntries(CHIPS.map((id) => [id, checked(id)]));
+    try { sessionStorage.setItem(SAVE, JSON.stringify({ fields, chips: chipsNow, step })); } catch {}
+  }
+  function restoreChips() {
+    if (!restoring) return;
+    for (const id of CHIPS) for (const val of restoring.chips?.[id] || []) {
+      const box = [...document.querySelectorAll(`#${id} input`)].find((i) => i.value === val);
+      if (box) box.checked = true;
+    }
+  }
+  form.addEventListener('input', () => save());
+  form.addEventListener('change', () => save());
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(SAVE) || 'null'); } catch {}
+  if (saved?.fields) {
+    restoring = saved;
+    const put = () => { for (const [k, val] of Object.entries(saved.fields)) {
+      const el = form.elements[k];
+      if (!el) continue;
+      if (el instanceof RadioNodeList || el.length > 1 && el[0]?.type === 'radio') { const r = [...el].find((x) => x.value === val); if (r) r.checked = true; } else el.value = val;
+    } };
+    put();
+    if (form.clothing.value) { fillSizes(); put(); }
+    document.getElementById('pet').classList.toggle('hidden', form.has_pet.value !== 'yes');
+    restoreChips();
+    loadOptions().then(() => { restoreChips(); restoring = null; save(); });
+    show(Math.min(Math.max(Number(saved.step) || 1, 1), steps.length), false);
+    if (!form.clothing.value) restoring = null;
+  } else show(1, false);
+
+  // "Did you mean gmail.com?" A mistyped email never gets the confirmation link, so that sign-up is lost (owner, 2026-12-09).
+  const DOMAINS = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'live.com', 'msn.com', 'me.com', 'comcast.net', 'att.net', 'mchsi.com', 'sbcglobal.net', 'protonmail.com'];
+  function distance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+        i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? d[i - 2][j - 2] + 1 : Infinity);
+    return d[a.length][b.length];
+  }
+  function suggestEmail(email) {
+    const m = email.trim().toLowerCase().match(/^([^@\s]+)@([^@\s]+)$/);
+    if (!m) return null;
+    let domain = m[2].replace(/\.(con|cmo|ocm|vom|comm|co)$/, '.com').replace(/\.(ne|nt|nett)$/, '.net');
+    if (DOMAINS.includes(domain)) return domain === m[2] ? null : `${m[1]}@${domain}`;
+    let best = null, bestD = 3;
+    for (const d of DOMAINS) { const x = distance(domain, d); if (x < bestD) { best = d; bestD = x; } }
+    return best && bestD <= 2 ? `${m[1]}@${best}` : null;
+  }
+  const emailBox = form.elements.email;
+  const emailHint = document.createElement('p'); emailHint.className = 'hint'; emailHint.style.marginTop = '6px';
+  emailBox.after(emailHint);
+  function checkEmail() {
+    const fix = suggestEmail(emailBox.value);
+    emailHint.innerHTML = '';
+    if (!fix) return;
+    emailHint.append('Did you mean ');
+    const b = document.createElement('a'); b.href = '#'; b.textContent = fix + '?';
+    b.addEventListener('click', (ev) => { ev.preventDefault(); emailBox.value = fix; emailHint.innerHTML = ''; save(); });
+    emailHint.append(b);
+  }
+  emailBox.addEventListener('blur', checkEmail);
+  emailBox.addEventListener('input', () => { if (emailHint.textContent) checkEmail(); });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -361,7 +452,9 @@
     data.append('favorite_brands', JSON.stringify(v('brands').split(/[,;]+/).map((b) => b.trim()).filter(Boolean).slice(0, 3)));
     data.append('spend', checked('spend')[0] || '');
     data.append('style_words', JSON.stringify(checked('style-words')));
-    for (const n of ['consent_age', 'consent_photos', 'consent_controls']) if (form.elements[n].checked) data.append(n, 'yes');
+    // The second box covers age, own photos and the Terms (it used to be two boxes; the server still reads all three names).
+    if (form.elements.consent_photos.checked) data.append('consent_photos', 'yes');
+    if (form.elements.consent_controls.checked) { data.append('consent_age', 'yes'); data.append('consent_controls', 'yes'); }
     data.append('started_at', String(startedAt));
     for (const [key, list] of [['face', face()], ['body', body()], ['more', [...face2(), ...more()]], ['pet_photos', form.has_pet.value === 'yes' ? pets() : []]]) {
       for (const f of list) data.append(key, await shrink(f));
@@ -370,6 +463,7 @@
     try {
       const result = await postForm('signup', data);
       if (result.ok) {
+        try { sessionStorage.removeItem(SAVE); } catch {}
         document.getElementById('done-email').textContent = form.email.value.trim();
         form.classList.add('hidden');
         document.getElementById('done').classList.remove('hidden');
