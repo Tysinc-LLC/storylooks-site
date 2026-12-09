@@ -134,14 +134,9 @@
       <span class="label">Hobbies and interests <span class="muted">(tap all that fit)</span></span>
       <div id="hobbies"></div>
       <label for="interests_more">Anything else? <span class="muted">(optional)</span></label>
-      <input id="interests_more" name="interests_more" type="text" placeholder="e.g. Iowa State football, antiques, coaching softball">
-      <span class="label">Up to 3 favorite stores <span class="muted">(optional)</span></span>
-      <div class="choice small" id="fav-brands"></div>
-      <input id="brands" name="brands" type="text" placeholder="Another store? Type it here" aria-label="Another favorite store" style="margin-top:8px;">
-      <details id="never-box" style="margin-top:10px;">
-        <summary>Any stores you'd never wear? <span class="muted">(optional)</span></summary>
-        <div class="choice small" id="never-brands" style="margin-top:8px;"></div>
-      </details>
+      <input id="interests_more" name="interests_more" type="text" placeholder="e.g. antiques, coaching softball, line dancing">
+      <label for="brands">A few favorite brands or stores <span class="muted">(optional)</span></label>
+      <input id="brands" name="brands" type="text" placeholder="e.g. Madewell, Carhartt, Target">
       <label for="teams">Favorite sports teams <span class="muted">(optional)</span></label>
       <input id="teams" name="teams" type="text">
       <span class="label">Do you have a pet you'd like in some of your photos?</span>
@@ -257,11 +252,6 @@
     const keep = new Set(checked('hobbies'));
     document.getElementById('hobbies').innerHTML = o.interests.map((g) => (g.title ? `<div class="group-title">${esc(g.title)}</div>` : '') +
       `<div class="choice">${g.items.map((i) => `<label><input type="checkbox" value="${esc(i.id)}"${keep.has(i.id) ? ' checked' : ''}><span>${esc(i.label)}</span></label>`).join('')}</div>`).join('');
-    chips('fav-brands', o.brands.map((b) => [b, b]));
-    chips('never-brands', o.brands.map((b) => [b, b]));
-    document.getElementById('fav-brands').style.display = o.brands.length ? '' : 'none';
-    document.getElementById('never-box').style.display = o.brands.length ? '' : 'none';
-    document.getElementById('brands').placeholder = o.brands.length ? 'Another store? Type it here' : 'e.g. Madewell, Carhartt';
   }
   async function loadOptions() {
     const c = form.clothing.value;
@@ -274,15 +264,7 @@
     drawOptions();
   }
   drawOptions();
-  // At most 3 favorites; a store can't be both a favorite and never-wear.
-  form.addEventListener('change', (e) => {
-    const t = e.target;
-    if (t.name === 'fav-brands' && t.checked && checked('fav-brands').length + (v('brands') ? 1 : 0) > 3) { t.checked = false; showMessage(msg, 'Pick up to 3 favorite stores.', false); }
-    if (t.name === 'fav-brands' || t.name === 'never-brands') {
-      const other = document.querySelector(`#${t.name === 'fav-brands' ? 'never-brands' : 'fav-brands'} input[value="${CSS.escape(t.value)}"]`);
-      if (t.checked && other) other.checked = false;
-    }
-  });
+
 
   function problem(n) {
     if (n === 1) {
@@ -375,8 +357,8 @@
     }
     data.append('interest_tags', JSON.stringify(checked('hobbies')));
     data.append('interests_more', v('interests_more'));
-    data.append('favorite_brands', JSON.stringify(checked('fav-brands').concat(v('brands').split(/[,;]+/).map((b) => b.trim()).filter(Boolean)).slice(0, 3)));
-    data.append('never_brands', JSON.stringify(checked('never-brands')));
+    // Owner, 2026-12-09: step 4 had too much; favorite stores are one optional box (store buttons live in Your details).
+    data.append('favorite_brands', JSON.stringify(v('brands').split(/[,;]+/).map((b) => b.trim()).filter(Boolean).slice(0, 3)));
     data.append('spend', checked('spend')[0] || '');
     data.append('style_words', JSON.stringify(checked('style-words')));
     for (const n of ['consent_age', 'consent_photos', 'consent_controls']) if (form.elements[n].checked) data.append(n, 'yes');
