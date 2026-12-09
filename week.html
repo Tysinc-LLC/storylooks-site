@@ -20,8 +20,9 @@
     <p class="fine" style="margin:6px 0 0;">Products are shown for styling, and StoryLooks may earn a commission when you purchase through these links, at no cost to you. Brands shown aren't affiliated with or endorsing StoryLooks unless we say so.</p>
 
     <div id="msg" class="hidden" role="status"></div>
-    <p class="fine hidden" id="asked" style="margin:22px 0 0;">Thanks for helping shape next week's looks. We'll ask again next Monday.</p>
+    <p class="fine hidden" id="asked" style="margin:22px 0 0;">Thanks for helping shape your upcoming looks. New questions open Saturday.</p>
     <div id="ask">
+    <p class="fine" id="ask-note" style="margin:10px 0 0;"></p>
     <h3 style="margin:22px 0 6px;">What's coming up in the next couple of weeks?</h3>
     <div class="choice" style="margin:10px 0 4px;" id="ideas">
       <label><input type="checkbox" value="Work as usual"><span>Work as usual</span></label>
@@ -54,7 +55,8 @@
   const box = document.getElementById('questions');
   const looksBox = document.getElementById('looks');
   let questions = [];
-  let askWeek = true; // the weekly questions are asked once a week; after they're sent, hidden until Monday
+  let askWeek = true; // the weekly questions: open Saturday to Friday morning, once (server: account weekAsk)
+  let askTitle = "Help shape next week's looks";
 
   function showLooks(looks) {
     looksBox.innerHTML = '';
@@ -67,7 +69,8 @@
       looksBox.appendChild(wait ? waitingCard(look.upcoming ? look : { ...look, upcoming: false }, label) : lookCard(t, look, { label }));
     });
     if (looks.length && askWeek) {
-      const h = el('h2', '', "Help shape next week's looks");
+      // The server words it: "next week's looks" Monday-Friday morning, "the week of Dec 21" on weekends.
+      const h = el('h2', '', askTitle);
       h.style.margin = '30px 0 0';
       looksBox.appendChild(h);
     }
@@ -93,11 +96,14 @@
     if (!r.ok) { showMessage(msg, r.message || 'This link is missing something. Use the link in your latest StoryLooks email.', false); return; }
     const looks = r.looks || [];
     askWeek = r.ask_week !== false;
+    askTitle = r.ask_title || "Help shape next week's looks";
+    document.getElementById('ask-note').textContent = r.ask_note || '';
     if (!askWeek) {
       document.getElementById('ask').classList.add('hidden');
-      document.getElementById('asked').classList.remove('hidden');
+      // Friday after planning until Saturday: closed quietly (owner, 2026-12-09).
+      if (!r.ask_closed) document.getElementById('asked').classList.remove('hidden');
     }
-    document.getElementById('hello').textContent = looks.length ? `How did we do, ${r.name}?` : `Help shape next week's looks, ${r.name}`;
+    document.getElementById('hello').textContent = looks.length ? `How did we do, ${r.name}?` : askWeek ? `${askTitle}, ${r.name}` : `Hi, ${r.name}`;
     showLooks(looks);
     // Welcome back after being away, or why this week has just one look (the server writes these).
     // From the "Keep my looks coming" button in an email: opening this page is what keeps them coming.
