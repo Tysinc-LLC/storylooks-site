@@ -122,7 +122,10 @@
     if (!r.ok) { showMessage(msg, r.message || 'This link has expired. Open Premium again from the app or your StoryLooks page.', false); return; }
     // Just back from paying: Stripe tells us within a few seconds, so check again until it shows.
     if (param('done') && !r.plan.premium && tries < 10) { showMessage(msg, 'Thanks! Turning on your Premium…', true); setTimeout(() => load(tries + 1), 2000); return; }
-    if (param('done') && r.plan.premium) showMessage(msg, 'Welcome to Premium! Everything is turned on.', true);
+    // From the app (a one-time link code), say how to get back: iPhone shows "◀ StoryLooks" at the top left (owner, 2026-12-09).
+    if (param('done') && r.plan.premium) showMessage(msg, c
+      ? 'Welcome to Premium! Everything is turned on. Head back to the StoryLooks app to use it: tap "◀ StoryLooks" in the top-left corner, or just open the app.'
+      : 'Welcome to Premium! Everything is turned on.', true);
     show(r);
   }
   if (!c && !t) showMessage(msg, 'Open Premium from the StoryLooks app or your StoryLooks page.', false); else load();
