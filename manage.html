@@ -14,7 +14,7 @@
   <div id="msg" class="hidden" role="status"></div>
 
   <div id="page" class="hidden">
-    <h1 style="font-size:36px;">Hi, <span id="name"></span></h1>
+    <h1 style="font-size:2.25rem;">Hi, <span id="name"></span></h1>
     <p class="muted">Your StoryLooks go to <span id="email"></span>. Status: <strong id="status"></strong>.</p>
 
     <div class="panel" id="photos">
@@ -232,7 +232,7 @@
       $('d-brands').value = (details.favorite_brands || []).filter((b) => !known.has(b)).join(', ');
       $('d-hobbies').innerHTML = '';
       for (const g of opts.interests) {
-        const t2 = document.createElement('div'); t2.className = 'muted'; t2.style.cssText = 'font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:12px 0 6px;'; t2.textContent = g.title;
+        const t2 = document.createElement('div'); t2.className = 'muted'; t2.style.cssText = 'font-size:0.6875rem;letter-spacing:.12em;text-transform:uppercase;margin:12px 0 6px;'; t2.textContent = g.title;
         const row = document.createElement('div'); row.className = 'pills';
         for (const i of g.items) row.append(pill(i.label, picks.tags.has(i.id), (b) => { picks.tags.has(i.id) ? picks.tags.delete(i.id) : picks.tags.add(i.id); b.classList.toggle('on'); }));
         $('d-hobbies').append(t2, row);
