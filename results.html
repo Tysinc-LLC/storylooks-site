@@ -85,6 +85,8 @@
       card(dash(T.looks_rated_pct, '%'), 'of looks rated'),
       card(dash(T.would_wear_yes_pct, '%'), 'would wear (Yes)'),
       card(T.shop_clicks, `shop clicks · ${T.people_who_clicked} ${T.people_who_clicked === 1 ? 'person' : 'people'}`),
+      card(T.premium_taps ?? 0, `"See Premium" taps in emails · ${T.premium_tappers ?? 0} ${T.premium_tappers === 1 ? 'person' : 'people'}`),
+      card(T.premium_paying ?? 0, `paying Premium members · ${T.premium_paying_tappers ?? 0} tapped an email first`),
       card(usd(T.cost), 'total cost'),
       card(T.emails ? usd(T.cost / T.emails) : '–', 'cost per email'),
     ].join('');
