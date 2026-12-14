@@ -14,6 +14,14 @@
   <h1>Partners</h1>
   <p class="fine">Owner only. Open this page with your admin link (the same key as your results page: partner-admin.html?key=...).</p>
   <div id="msg" class="hidden" role="status"></div>
+  <div class="card" style="margin:12px 0;">
+    <h3>Trial codes</h3>
+    <p class="fine">For outreach emails: one code per creator. It gives one person a free month of Premium, starting the day they sign up with it, and then stops working. Unused codes expire after 30 days.</p>
+    <input id="trial-note" placeholder="Who it's for (e.g. @sarahstyle)" maxlength="120">
+    <button class="btn small" id="trial-make" type="button">Make a trial code</button>
+    <div id="trials"></div>
+  </div>
+  <h2>Partner applications</h2>
   <div id="list"></div>
 </div>
 <script src="assets/app.js"></script>
@@ -43,7 +51,27 @@
       list.appendChild(card);
     }
   }
+  const when = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  async function loadTrials() {
+    const r = await postJSON('partner', { action: 'admin_trials', key });
+    const box = document.getElementById('trials'); box.innerHTML = '';
+    if (!r.ok) return;
+    for (const t of r.trials) {
+      const state = t.partner_now ? `used by ${t.who || 'someone'} · now a partner`
+        : t.started_at ? `used by ${t.who || 'someone'} · free month ${t.until && new Date(t.until) > new Date() ? 'ends ' + when(t.until) : 'ended'}`
+        : t.used_at ? `claimed by ${t.who || 'someone'} · starts when they confirm their email`
+        : new Date(t.expires_at) < new Date() ? 'never used · expired' : `not used yet · use by ${when(t.expires_at)}`;
+      box.appendChild(el('p', 'fine', `${t.code}${t.note ? ' · ' + t.note : ''} · ${state}`));
+    }
+  }
+  document.getElementById('trial-make').onclick = async () => {
+    const note = document.getElementById('trial-note');
+    const x = await postJSON('partner', { action: 'admin_trial', key, note: note.value });
+    showMessage(msg, x.message || 'Something went wrong.', x.ok);
+    if (x.ok) { note.value = ''; loadTrials(); }
+  };
   load();
+  loadTrials();
 </script>
 </body>
 </html>

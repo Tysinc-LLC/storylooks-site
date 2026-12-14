@@ -93,7 +93,8 @@
   document.getElementById('manage').addEventListener('click', () => go('portal'));
 
   function show(r) {
-    document.getElementById('pitch').classList.toggle('hidden', r.plan.premium);
+    // A free trial month (trial code) still shows the plans, so they can keep Premium after it ends.
+    document.getElementById('pitch').classList.toggle('hidden', r.plan.premium && !r.plan.trial);
     offer = !r.plan.premium && r.offer ? r.offer : null;
     document.getElementById('offer').classList.toggle('hidden', !offer);
     if (offer) {
@@ -109,7 +110,8 @@
     if (r.plan.premium) {
       const p = r.plan;
       document.getElementById('member-title').textContent = `You have Premium, ${r.name}`;
-      document.getElementById('member-note').textContent = p.source === 'comp' ? 'Your Premium is on us. Thank you for helping us build StoryLooks!'
+      document.getElementById('member-note').textContent = p.trial ? `Your free month of Premium ends on ${date(p.until)}. To keep it after that, choose a plan below; you won't be charged until your free month is over.`
+        : p.source === 'comp' ? 'Your Premium is on us. Thank you for helping us build StoryLooks!'
         : p.canceling ? `Your Premium ends on ${date(p.until)}. You can turn it back on anytime before then.`
         : p.until ? `Renews on ${date(p.until)}.` : '';
       document.getElementById('manage').classList.toggle('hidden', p.source !== 'stripe');
