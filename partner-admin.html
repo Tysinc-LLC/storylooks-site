@@ -38,7 +38,7 @@
       card.appendChild(el('p', 'fine', `${p.email} · applied ${new Date(p.created_at).toLocaleDateString()}`));
       const a = p.application || {};
       for (const [k, v] of [['Links', a.links], ['Audience', a.audience], ['Why', a.why]]) if (v) card.appendChild(el('p', '', `${k}: ${v}`));
-      if (p.counts) card.appendChild(el('p', 'fine', `${p.counts.visits_total} visits · ${p.counts.signups_total} sign-ups · ${p.counts.active_members} active · ${p.counts.premium_members} Premium`));
+      if (p.counts) card.appendChild(el('p', 'fine', `${p.counts.visits_total} visits · ${p.counts.signups_total} sign-ups · ${p.counts.active_members} active · ${p.counts.premium_members} Premium · last new sign-up ${p.counts.last_signup_at ? when(p.counts.last_signup_at) : 'none yet'}${p.counts.last_signup_at && Date.now() - new Date(p.counts.last_signup_at) > 90 * 864e5 ? ' (over 3 months: nudge)' : ''}`));
       if (p.dashboard) { const d = el('a', '', 'Their dashboard'); d.href = p.dashboard; card.appendChild(d); }
       if (p.status !== 'approved') {
         const code = el('input'); code.placeholder = 'Code (e.g. SARAH)'; code.value = p.code || (p.name || '').split(' ')[0].toUpperCase();
