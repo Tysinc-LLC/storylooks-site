@@ -21,7 +21,15 @@
     <button class="btn small" id="trial-make" type="button">Make a trial code</button>
     <div id="trials"></div>
   </div>
-  <h2>Partner applications</h2>
+  <div class="card" style="margin:12px 0;">
+    <h3>Press reader codes</h3>
+    <p class="fine">For a news story (newspaper, TV, radio): readers who use the code get the same offer as a partner code (a free Try it on + 50% off 3 months of Premium). The outlet earns nothing and gets no free Premium, so it fits news rules; the code just shows how many people the story brought. Nothing is emailed: give the reporter the code (and, if they want, the dashboard link below).</p>
+    <input id="press-name" placeholder="Outlet or story (e.g. Press-Citizen)" maxlength="100">
+    <input id="press-code" placeholder="Code (e.g. PRESSCITIZEN)" maxlength="20">
+    <input id="press-email" placeholder="Reporter's email (optional, just for your records)" maxlength="120">
+    <button class="btn small" id="press-make" type="button">Make a press code</button>
+  </div>
+  <h2>Partners and press codes</h2>
   <div id="list"></div>
 </div>
 <script src="assets/app.js"></script>
@@ -34,11 +42,12 @@
     if (!r.partners.length) list.appendChild(el('p', 'muted', 'No applications yet.'));
     for (const p of r.partners) {
       const card = el('div', 'card'); card.style.margin = '12px 0';
-      card.appendChild(el('h3', '', `${p.name} · ${p.status}${p.code ? ' · ' + p.code : ''}${p.founding ? ' · founding' : ''}`));
-      card.appendChild(el('p', 'fine', `${p.email} · applied ${new Date(p.created_at).toLocaleDateString()}`));
+      const kind = p.kind === 'press' ? 'press code' : p.kind === 'company' ? 'company' : '';
+      card.appendChild(el('h3', '', `${p.name}${kind ? ' · ' + kind : ''} · ${p.status}${p.code ? ' · ' + p.code : ''}${p.founding ? ' · founding' : ''}`));
+      card.appendChild(el('p', 'fine', `${p.email || 'no email'}${p.application?.contact ? ' · contact ' + p.application.contact : ''} · ${p.kind === 'press' ? 'made' : 'applied'} ${new Date(p.created_at).toLocaleDateString()}`));
       const a = p.application || {};
       for (const [k, v] of [['Links', a.links], ['Audience', a.audience], ['Why', a.why]]) if (v) card.appendChild(el('p', '', `${k}: ${v}`));
-      if (p.counts) card.appendChild(el('p', 'fine', `${p.counts.visits_total} visits · ${p.counts.signups_total} sign-ups · ${p.counts.active_members} active · ${p.counts.premium_members} Premium · last new sign-up ${p.counts.last_signup_at ? when(p.counts.last_signup_at) : 'none yet'}${p.counts.last_signup_at && Date.now() - new Date(p.counts.last_signup_at) > 90 * 864e5 ? ' (over 3 months: nudge)' : ''}`));
+      if (p.counts) card.appendChild(el('p', 'fine', `${p.counts.visits_total} visits · ${p.counts.signups_total} sign-ups · ${p.counts.active_members} active · ${p.counts.premium_members} Premium · last new sign-up ${p.counts.last_signup_at ? when(p.counts.last_signup_at) : 'none yet'}${p.kind !== 'press' && p.counts.last_signup_at && Date.now() - new Date(p.counts.last_signup_at) > 90 * 864e5 ? ' (over 3 months: nudge)' : ''}`));
       if (p.dashboard) { const d = el('a', '', 'Their dashboard'); d.href = p.dashboard; card.appendChild(d); }
       if (p.status !== 'approved') {
         const code = el('input'); code.placeholder = 'Code (e.g. SARAH)'; code.value = p.code || (p.name || '').split(' ')[0].toUpperCase();
@@ -69,6 +78,12 @@
     const x = await postJSON('partner', { action: 'admin_trial', key, note: note.value });
     showMessage(msg, x.message || 'Something went wrong.', x.ok);
     if (x.ok) { note.value = ''; loadTrials(); }
+  };
+  document.getElementById('press-make').onclick = async () => {
+    const ids = ['press-name', 'press-code', 'press-email'], v = ids.map((i) => document.getElementById(i).value);
+    const x = await postJSON('partner', { action: 'admin_press', key, name: v[0], code: v[1], email: v[2] });
+    showMessage(msg, x.message || 'Something went wrong.', x.ok);
+    if (x.ok) { ids.forEach((i) => { document.getElementById(i).value = ''; }); load(); }
   };
   load();
   loadTrials();

@@ -45,7 +45,18 @@
     set('offer', `People who use your link or code get ${p.offer}.`);
     set('v30', c.visits_30_days); set('s30', c.signups_30_days); set('active', c.active_members); set('premium', c.premium_members);
     set('totals', `All time: ${c.visits_total} visits, ${c.signups_total} sign-ups.`);
-    set('terms', `You earn ${Math.round(p.rate * 100)}%${p.founding ? ' (founding partner)' : ''} of what StoryLooks receives from the people you bring, for ${Math.round(p.term_months / 12)} years from each sign-up. Your earnings will show here once Premium launches; payouts are quarterly once you reach $50.`);
+    if (p.kind === 'press') {
+      document.querySelector('.kicker').textContent = 'Reader code';
+      set('hello', p.name);
+      set('offer', `Readers who use this link or code get ${p.offer}.`);
+      set('terms', 'This is a reader code for a news story: no commission or payments. It just shows how many readers came from the story. Thank you!');
+      document.getElementById('kit').classList.add('hidden');
+      document.getElementById('premium').closest('.stat').classList.add('hidden');
+      document.querySelector('#dash > p.fine:last-child').textContent = 'Questions? hello@storylooks.com';
+      document.getElementById('copy').addEventListener('click', () => navigator.clipboard?.writeText(p.link).then(() => showMessage(msg, 'Link copied.', true)));
+      return;
+    }
+    set('terms', `${p.kind === 'company' ? p.name + ' earns' : 'You earn'} ${Math.round(p.rate * 100)}%${p.founding ? ' (founding partner)' : ''} of what StoryLooks receives from the people you bring, for ${Math.round(p.term_months / 12)} years from each sign-up. Your earnings will show here once Premium launches; payouts are quarterly once you reach $50.`);
     document.getElementById('copy').addEventListener('click', () => navigator.clipboard?.writeText(p.link).then(() => showMessage(msg, 'Link copied.', true)));
   });
 </script>
