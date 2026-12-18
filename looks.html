@@ -26,6 +26,7 @@
 
   <section id="favorites" class="hidden">
     <p class="muted">Tap the heart on any item in your looks to save it here.</p>
+    <div id="fav-filters" class="fav-filters hidden" role="group" aria-label="Show"></div>
     <div id="fav-list"></div>
   </section>
 
@@ -113,8 +114,11 @@
     const r = await postJSON('account', { t, action: 'favorites' }).catch(() => ({ ok: false }));
     if (!r.ok) { showMessage(msg, r.message || 'Could not load your favorites. Try again.', false); return; }
     if (!r.items.length) { list.appendChild(el('p', 'fav-empty', '♡')); return; }
+    favFilters(r.items);
     for (const item of r.items) {
       const row = el('div', 'fav');
+      row.dataset.kind = item.kind || 'other';
+      row.dataset.sale = item.was && !item.sold_out ? '1' : '';
       if (item.image) { const img = el('img'); img.src = item.image; img.alt = ''; img.loading = 'lazy'; row.appendChild(img); }
       const text = el('div', 'item-text');
       text.append(el('div', 'item-brand', item.brand), el('div', 'item-name', item.label || item.name));
@@ -131,6 +135,37 @@
       shop.rel = 'noopener';
       row.appendChild(shop);
       list.appendChild(row);
+    }
+  }
+
+  // Filter buttons (All, Tops, Shoes, On sale...) once there are 8+ favorites; a button only when something's in it.
+  const FAV_KINDS = [['top', 'Tops'], ['sweater', 'Sweaters'], ['bottom', 'Pants'], ['dress', 'Dresses'],
+    ['outerwear', 'Jackets & coats'], ['footwear', 'Shoes'], ['accessory', 'Accessories'], ['scrubs', 'Scrubs']];
+  function favFilters(items) {
+    const box = document.getElementById('fav-filters');
+    box.innerHTML = '';
+    const buttons = [['all', 'All']];
+    for (const [kind, name] of FAV_KINDS) {
+      const mine = items.filter((i) => i.kind === kind);
+      if (!mine.length) continue;
+      const skirts = kind === 'bottom' && mine.some((i) => /skirt|short|skort/i.test(`${i.label || ''} ${i.name || ''}`));
+      buttons.push([kind, skirts ? 'Bottoms' : name]);
+    }
+    if (items.some((i) => i.was && !i.sold_out)) buttons.push(['sale', 'On sale']);
+    const on = items.length >= 8 && buttons.length > 2;
+    box.classList.toggle('hidden', !on);
+    if (!on) return;
+    for (const [key, name] of buttons) {
+      const b = el('button', 'pill' + (key === 'all' ? ' on' : ''), name);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', key === 'all' ? 'true' : 'false');
+      b.addEventListener('click', () => {
+        for (const o of box.children) { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); }
+        for (const row of document.querySelectorAll('#fav-list .fav')) {
+          row.classList.toggle('hidden', !(key === 'all' || (key === 'sale' ? row.dataset.sale : row.dataset.kind === key)));
+        }
+      });
+      box.appendChild(b);
     }
   }
 
