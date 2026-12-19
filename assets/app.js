@@ -181,6 +181,59 @@ async function shareLook(t, look, btn) {
 }
 
 // The full look: title, photo, story, items (heart + Shop), and the two quick ratings if asked for.
+// "Shop this look": one row with the pieces' store photos; tapping it opens the pieces (hearts and Shop) right below
+// and tapping again folds them (owner, 2026-12-19: the full list made each look long; same as the app).
+function smallPhoto(url, width) {
+  if (!/cdn\.shopify\.com/.test(url)) return url;
+  try { const u = new URL(url); u.searchParams.set('width', String(width)); return u.toString(); } catch { return url; }
+}
+let shopBlocks = 0;
+function shopBlock(t, look) {
+  const n = look.products.length;
+  const box = el('div', 'shop-block');
+  const strip = el('button', 'shop-strip');
+  strip.type = 'button';
+  const listId = `shop-list-${++shopBlocks}`;
+  strip.setAttribute('aria-expanded', 'false');
+  strip.setAttribute('aria-controls', listId);
+  const top = el('span', 'shop-strip-top');
+  top.append(el('span', 'shop-head', 'Shop this look'), el('span', 'shop-count', `${n} ${n === 1 ? 'piece' : 'pieces'}`),
+    el('span', 'shop-chev', '›'));
+  const thumbs = el('span', 'shop-thumbs');
+  for (const p of look.products) {
+    const th = el('span', 'shop-thumb');
+    if (p.image) { const img = el('img'); img.src = smallPhoto(p.image, 200); img.alt = ''; img.loading = 'lazy'; th.appendChild(img); }
+    thumbs.appendChild(th);
+  }
+  strip.append(top, thumbs);
+  const list = el('div', 'shop-list hidden');
+  list.id = listId;
+  list.appendChild(el('div', 'shop-note', 'Shown on you by AI. Check the store for exact color and sizing.'));
+  for (const p of look.products) {
+    const row = el('div', 'item');
+    if (p.image) { const img = el('img', 'item-photo'); img.src = smallPhoto(p.image, 200); img.alt = ''; img.loading = 'lazy'; row.appendChild(img); }
+    const text = el('div', 'item-text');
+    text.append(el('div', 'item-brand', p.brand), el('div', 'item-name', p.label || p.name));
+    if (p.label) text.appendChild(el('div', 'item-price', p.name));
+    text.appendChild(el('div', 'item-price', p.price));
+    const shop = el('a', 'btn small', 'Shop');
+    shop.href = p.shop;
+    shop.target = '_blank';
+    shop.rel = 'noopener';
+    const actions = el('div', 'item-actions');
+    actions.append(heartButton(t, look.id, p.n, p.hearted), shop);
+    row.append(text, actions);
+    list.appendChild(row);
+  }
+  strip.addEventListener('click', () => {
+    const open = list.classList.toggle('hidden') === false;
+    strip.setAttribute('aria-expanded', String(open));
+    strip.classList.toggle('open', open);
+  });
+  box.append(strip, list);
+  return box;
+}
+
 function lookCard(t, look, { label, ratings = true } = {}) {
   const card = el('div', 'rate-look');
   if (look.bonus) label = look.bonus; // the extra welcome look from a partner's code
@@ -205,23 +258,7 @@ function lookCard(t, look, { label, ratings = true } = {}) {
     card.appendChild(photo);
   }
   if (look.story) card.appendChild(el('p', 'story', look.story));
-  if (look.products?.length) {
-    card.appendChild(el('div', 'shop-head', 'Shop this look'));
-    card.appendChild(el('div', 'shop-note', 'Shown on you by AI. Check the store for exact color and sizing.'));
-    for (const p of look.products) {
-      const row = el('div', 'item');
-      const text = el('div', 'item-text');
-      text.append(el('div', 'item-brand', p.brand), el('div', 'item-name', p.label || p.name));
-      if (p.label) text.appendChild(el('div', 'item-price', p.name));
-      text.appendChild(el('div', 'item-price', p.price));
-      const shop = el('a', 'btn small', 'Shop');
-      shop.href = p.shop;
-      shop.target = '_blank';
-      shop.rel = 'noopener';
-      row.append(text, heartButton(t, look.id, p.n, p.hearted), shop);
-      card.appendChild(row);
-    }
-  }
+  if (look.products?.length) card.appendChild(shopBlock(t, look));
   if (ratings) {
     const tip = el('p', 'fine hidden');
     tip.innerHTML = `Sorry that one missed. A few more photos of you usually help a lot. <a href="manage.html?t=${encodeURIComponent(t)}#photos">Add photos</a>`;

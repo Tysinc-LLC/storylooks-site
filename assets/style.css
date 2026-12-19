@@ -155,6 +155,21 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .shop-head { font: 600 0.75rem/1 var(--sans); letter-spacing: 1.6px; text-transform: uppercase; color: var(--soft); margin: 16px 0 4px; }
 .shop-note { font: 0.75rem/1.4 var(--sans); color: var(--soft); margin: 2px 0 6px; }
 .item, .fav { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.shop-block { margin-top: 14px; }
+.shop-strip { display: block; width: 100%; text-align: left; background: var(--chip); border: 0; border-radius: 12px; padding: 12px; cursor: pointer; font: inherit; color: inherit; }
+.shop-strip-top { display: flex; align-items: center; gap: 6px; }
+.shop-strip .shop-head { flex: 1; margin: 0; }
+.shop-count { font-size: 0.8125rem; color: var(--soft); }
+.shop-chev { font-size: 1.25rem; line-height: 1; color: var(--soft); transition: transform .15s; }
+.shop-strip.open .shop-chev { transform: rotate(90deg); }
+.shop-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.shop-thumb { width: 56px; height: 56px; border-radius: 8px; background: #fff; overflow: hidden; flex: none; }
+.shop-thumb img, .item .item-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+.item .item-photo { width: 56px; height: 56px; border-radius: 8px; flex: none; background: #fff; }
+.shop-list .shop-note { margin: 10px 0 4px; }
+.item-actions { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
+.item { flex-wrap: wrap; }
+.item .item-text { flex: 1 1 140px; }
 .item-text { flex: 1; min-width: 0; }
 .item-brand { font-size: 0.6875rem; letter-spacing: 1.2px; text-transform: uppercase; color: var(--soft); }
 .item-name { font-size: 0.9375rem; line-height: 1.35; }
