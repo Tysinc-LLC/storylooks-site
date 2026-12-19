@@ -199,11 +199,21 @@ function shopBlock(t, look) {
   const top = el('span', 'shop-strip-top');
   top.append(el('span', 'shop-head', 'Shop this look'), el('span', 'shop-count', `${n} ${n === 1 ? 'piece' : 'pieces'}`),
     el('span', 'shop-chev', '›'));
-  const thumbs = el('span', 'shop-thumbs');
-  for (const p of look.products) {
-    const th = el('span', 'shop-thumb');
-    if (p.image) { const img = el('img'); img.src = smallPhoto(p.image, 200); img.alt = ''; img.loading = 'lazy'; th.appendChild(img); }
-    thumbs.appendChild(th);
+  // Pieces without a picture are left out of the photo row (a picture that fails to load removes itself); with none
+  // at all, the row names the pieces instead (owner, 2026-12-19: no empty tiles).
+  const withPhoto = look.products.filter((p) => p.image);
+  let thumbs;
+  if (withPhoto.length) {
+    thumbs = el('span', 'shop-thumbs');
+    for (const p of withPhoto) {
+      const th = el('span', 'shop-thumb');
+      const img = el('img'); img.src = smallPhoto(p.image, 200); img.alt = ''; img.loading = 'lazy';
+      img.addEventListener('error', () => th.remove());
+      th.appendChild(img);
+      thumbs.appendChild(th);
+    }
+  } else {
+    thumbs = el('span', 'shop-names', look.products.map((p) => p.label || p.name).filter(Boolean).join(' · '));
   }
   strip.append(top, thumbs);
   const list = el('div', 'shop-list hidden');
@@ -211,7 +221,11 @@ function shopBlock(t, look) {
   list.appendChild(el('div', 'shop-note', 'Shown on you by AI. Check the store for exact color and sizing.'));
   for (const p of look.products) {
     const row = el('div', 'item');
-    if (p.image) { const img = el('img', 'item-photo'); img.src = smallPhoto(p.image, 200); img.alt = ''; img.loading = 'lazy'; row.appendChild(img); }
+    if (p.image) {
+      const img = el('img', 'item-photo'); img.src = smallPhoto(p.image, 200); img.alt = ''; img.loading = 'lazy';
+      img.addEventListener('error', () => img.remove());
+      row.appendChild(img);
+    }
     const text = el('div', 'item-text');
     text.append(el('div', 'item-brand', p.brand), el('div', 'item-name', p.label || p.name));
     if (p.label) text.appendChild(el('div', 'item-price', p.name));
