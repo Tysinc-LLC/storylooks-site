@@ -192,6 +192,12 @@
     codeNote.textContent = r.ok ? `Code ${r.code} from ${r.name}: you'll get ${r.offer}.` : (r.message || '');
     codeNote.style.color = r.ok ? 'var(--good)' : 'var(--bad)';
   }
+  // "See it on you" from a creator's page: the piece they wanted, offered in the app's Try it on tab after sign-up.
+  const wanted = (() => {
+    const t = (param('try') || '').trim();
+    const ok = t.length >= 3 && t.length <= 200; // a catalog id like "cotopaxi.com/abrazo-jacket#Khaki/Cream"
+    try { if (ok) sessionStorage.setItem('sl_try', t); return sessionStorage.getItem('sl_try') || ''; } catch { return ok ? t : ''; }
+  })();
   const ref = partnerRef();
   if (ref && !codeBox.value) { codeBox.value = ref.code; checkCode(); }
   codeBox.addEventListener('change', checkCode);
@@ -492,6 +498,7 @@
     if (form.elements.consent_photos.checked) data.append('consent_photos', 'yes');
     if (form.elements.consent_controls.checked) { data.append('consent_age', 'yes'); data.append('consent_controls', 'yes'); }
     data.append('started_at', String(startedAt));
+    if (wanted) data.append('wanted', wanted);
     for (const [key, list] of [['face', face()], ['body', body()], ['more', [...face2(), ...more()]]]) {
       for (const f of list) data.append(key, await shrink(f));
     }

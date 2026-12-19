@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css?v=20261219b">
+<title>Shop my looks · StoryLooks</title>
+<meta name="robots" content="noindex">
+<style>
+  .c-looks { display: grid; grid-template-columns: 1fr; gap: 22px; margin-top: 18px; }
+  @media (min-width: 760px) { .c-looks { grid-template-columns: 1fr 1fr; } }
+  .c-look .photo { position: relative; }
+  .c-look h3 { margin: 12px 0 2px; }
+  .c-looks > * { min-width: 0; }
+  .c-look .item-actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
+  .c-cta { text-align: center; margin: 26px 0 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="wordmark" href="./">STORYLOOKS</a>
+    <span class="top-actions"><a class="btn small" id="join-top" href="join.html">Join free</a></span>
+  </header>
+  <div id="msg" class="hidden" role="status"></div>
+  <div id="page" class="hidden">
+    <p id="preview" class="note hidden" style="margin-top:12px;">Preview: only you can see this page until creator pages open.</p>
+    <section class="hero" style="padding-bottom:4px;">
+      <div class="kicker">Shop my looks</div>
+      <h1 id="title"></h1>
+      <p class="lead" id="lead"></p>
+      <p class="fine" id="disclose"></p>
+    </section>
+    <div class="c-looks" id="looks"></div>
+    <div class="c-cta">
+      <p class="lead" style="margin-bottom:12px;">Want to see these outfits on you?</p>
+      <a class="btn" id="join-bottom" href="join.html">Join StoryLooks free</a>
+      <p class="fine" id="offer" style="margin-top:10px;"></p>
+    </div>
+    <p class="fine">Every StoryLooks picture is made by AI from the person's own photos. Products are shown for styling; check the store for exact color and sizing. StoryLooks is not affiliated with these stores. <a href="privacy.html">Privacy</a> · <a href="contact.html">Report a problem</a></p>
+  </div>
+</div>
+<script src="assets/app.js?v=20261219b"></script>
+<script>
+  const msg = document.getElementById('msg');
+  const code = (param('c') || '').trim();
+  (async () => {
+    const r = await postJSON('partner', { action: 'page', code, k: param('k') || undefined, key: param('key') || undefined }).catch(() => ({ ok: false }));
+    if (!r.ok) { showMessage(msg, r.message || "We couldn't find this page.", false); return; }
+    const c = r.creator;
+    // Remember the creator's code for sign-up (30 days) and count the visit once per session, like a ?ref= link.
+    if (!r.preview) {
+      try { localStorage.setItem('sl_ref', JSON.stringify({ code: c.code, at: Date.now() })); } catch { /* private mode */ }
+      let seen = false;
+      try { seen = sessionStorage.getItem('sl_ref_seen') === c.code; sessionStorage.setItem('sl_ref_seen', c.code); } catch { /* ignore */ }
+      if (!seen) postJSON('partner', { action: 'visit', code: c.code }).catch(() => {});
+    }
+    const join = (piece) => `join.html?ref=${encodeURIComponent(c.code.toLowerCase())}${piece ? `&try=${encodeURIComponent(piece)}` : ''}`;
+    document.getElementById('join-top').href = join();
+    document.getElementById('join-bottom').href = join();
+    document.title = `${c.name}'s looks · StoryLooks`;
+    document.getElementById('title').textContent = `${c.name}'s looks`;
+    document.getElementById('lead').textContent = `Outfits ${c.name} wore in StoryLooks, with every piece ready to shop. Tap "See it on you" to see any piece on yourself.`;
+    document.getElementById('disclose').textContent = `${c.name} may earn a commission from purchases through these links, at no cost to you.`;
+    document.getElementById('offer').textContent = `With ${c.name}'s code ${c.code} you get ${c.offer}.`;
+    if (r.preview) document.getElementById('preview').classList.remove('hidden');
+    const box = document.getElementById('looks');
+    if (!r.looks.length) box.appendChild(el('p', 'muted', `${c.name} hasn't added any looks yet. Check back soon.`));
+    for (const look of r.looks) {
+      const card = el('div', 'card c-look');
+      if (look.image) {
+        const photo = el('div', 'photo');
+        const img = el('img'); img.src = look.image; img.alt = look.title; img.loading = 'lazy'; photo.appendChild(img);
+        if (!/-s\.jpg/.test(look.image)) photo.appendChild(el('span', 'ai-tag', 'StoryLooks · AI'));
+        card.appendChild(photo);
+      }
+      card.appendChild(el('h3', '', look.title));
+      if (look.story) card.appendChild(el('p', 'story', look.story));
+      card.appendChild(el('div', 'shop-head', 'Shop this look'));
+      for (const p of look.products) {
+        const row = el('div', 'item');
+        if (p.image) {
+          const img = el('img', 'item-photo'); img.src = smallPhoto(p.image, 200); img.alt = ''; img.loading = 'lazy';
+          img.addEventListener('error', () => img.remove());
+          row.appendChild(img);
+        }
+        const text = el('div', 'item-text');
+        text.append(el('div', 'item-brand', p.brand || ''), el('div', 'item-name', p.label || p.name || ''));
+        if (p.price) text.appendChild(el('div', 'item-price', p.price));
+        const actions = el('div', 'item-actions');
+        if (p.catalog_id) { const see = el('a', 'btn small ghost see-it', 'See it on you'); see.href = join(p.catalog_id); actions.appendChild(see); }
+        if (p.shop) { const shop = el('a', 'btn small', 'Shop'); shop.href = p.shop; shop.target = '_blank'; shop.rel = 'noopener sponsored'; actions.appendChild(shop); }
+        row.append(text, actions);
+        card.appendChild(row);
+      }
+      box.appendChild(card);
+    }
+    document.getElementById('page').classList.remove('hidden');
+  })();
+</script>
+</body>
+</html>

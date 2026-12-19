@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="assets/style.css">
 <title>Partner dashboard · StoryLooks</title>
 <meta name="robots" content="noindex">
-<style>.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; } .stat .num { font-family: var(--serif); font-size: 2.125rem; }</style>
+<style>.pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; } .pick { border: 2px solid transparent; border-radius: 10px; padding: 0; background: none; cursor: pointer; position: relative; text-align: left; } .pick img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 8px; display: block; } .pick.on { border-color: var(--accent); } .pick .tag { position: absolute; top: 6px; left: 6px; background: var(--accent); color: #fff; font-size: 0.6875rem; border-radius: 999px; padding: 2px 7px; } .pick:not(.on) .tag { display: none; } .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; } .stat .num { font-family: var(--serif); font-size: 2.125rem; }</style>
 </head>
 <body>
 <div class="narrow">
@@ -29,6 +29,13 @@
     </div>
     <p class="fine" id="totals"></p>
     <div class="note"><strong>Earnings</strong><p class="muted" style="margin:6px 0 0;" id="terms"></p></div>
+    <div class="card hidden" id="pagebox" style="margin-top:16px;">
+      <div class="kicker">Your shop-my-looks page</div>
+      <p class="muted" id="pagestatus" style="margin:6px 0 0;"></p>
+      <p style="margin:10px 0 0;"><a class="btn small ghost" id="pagepreview" target="_blank" rel="noopener">Preview your page</a></p>
+      <p class="fine" id="pagehint" style="margin-top:12px;"></p>
+      <div class="pick-grid" id="picks"></div>
+    </div>
     <a class="btn" id="kit" href="partner-kit.html" style="display:block;text-align:center;margin-top:16px;">Creator kit: post ideas and captions</a>
     <p class="fine" style="margin-top:16px;">Always disclose the partnership when you post (for example #ad or "I earn from my StoryLooks link"). See the <a href="partner-terms.html">partner agreement</a>. Questions? <a href="mailto:hello@storylooks.com">hello@storylooks.com</a>.</p>
   </div>
@@ -56,9 +63,47 @@
       document.getElementById('copy').addEventListener('click', () => navigator.clipboard?.writeText(p.link).then(() => showMessage(msg, 'Link copied.', true)));
       return;
     }
+    loadPage(p);
     set('terms', `${p.kind === 'company' ? p.name + ' earns' : 'You earn'} ${Math.round(p.rate * 100)}%${p.founding ? ' (founding partner)' : ''} of what StoryLooks receives from the people you bring, for ${Math.round(p.term_months / 12)} years from each sign-up. Your earnings will show here once Premium launches; payouts are quarterly once you reach $50.`);
     document.getElementById('copy').addEventListener('click', () => navigator.clipboard?.writeText(p.link).then(() => showMessage(msg, 'Link copied.', true)));
   });
+  // Shop-my-looks page (2026-12-19): pick which of your own StoryLooks looks show on it. Tap a look to show or hide it.
+  async function loadPage(p) {
+    const k = param('k') || '';
+    const r = await postJSON('partner', { action: 'page_looks', k }).catch(() => ({ ok: false }));
+    if (!r.ok) return;
+    const box = document.getElementById('pagebox'), set = (id, v) => { document.getElementById(id).textContent = v; };
+    box.classList.remove('hidden');
+    document.getElementById('pagepreview').href = `${r.page.url}&k=${encodeURIComponent(k)}`;
+    set('pagestatus', r.page.on
+      ? `Your page is live at ${r.page.url}. Put it in your bio: visitors can shop your looks and tap "See it on you" to join with your code.`
+      : "Creator pages open soon. Set yours up now: choose your looks below and preview it. We'll email you when it can go in your bio.");
+    if (!r.account) { set('pagehint', 'Join StoryLooks with the same email you applied with, and your looks will show up here to choose from.'); return; }
+    if (!r.looks.length) { set('pagehint', 'Your finished looks will show up here to choose from.'); return; }
+    const count = () => r.looks.filter((l) => l.public).length;
+    const hint = () => set('pagehint', `Tap a look to show it on your page (${count()} of up to ${r.page.max} shown). Only looks of just you can go on it, never couple pictures.`);
+    hint();
+    const grid = document.getElementById('picks');
+    for (const look of r.looks) {
+      const b = el('button', `pick${look.public ? ' on' : ''}`);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(look.public));
+      b.setAttribute('aria-label', `${look.title}${look.public ? ', shown on your page' : ''}`);
+      if (look.thumb) { const img = el('img'); img.src = look.thumb; img.alt = ''; img.loading = 'lazy'; b.appendChild(img); }
+      b.appendChild(el('span', 'tag', 'On page'));
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        const res = await postJSON('partner', { action: 'page_pick', k, look_id: look.id, public: !look.public }).catch(() => ({ ok: false }));
+        b.disabled = false;
+        if (!res.ok) { showMessage(msg, res.message || 'That did not save. Try again.', false); return; }
+        look.public = res.public;
+        b.classList.toggle('on', look.public);
+        b.setAttribute('aria-pressed', String(look.public));
+        hint();
+      });
+      grid.appendChild(b);
+    }
+  }
 </script>
 </body>
 </html>
