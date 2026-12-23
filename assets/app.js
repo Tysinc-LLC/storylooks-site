@@ -400,3 +400,45 @@ function emailTypoHint(box, onFix) {
   box.addEventListener('input', () => { if (hint.textContent) check(); });
   return check;
 }
+
+// Sign-up buttons that fit the device (owner, 2026-12-23): phones see their own app store first and a small "by email
+// instead" link; computers see both stores and a code to scan. Without scripts, everything shows.
+const STORES = { ios: 'https://apps.apple.com/us/app/storylooks-see-yourself-in-it/id6832738284', android: 'https://play.google.com/store/apps/details?id=com.tysinc.storylooks' };
+function device() {
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios'; // iPads say Macintosh
+  return 'computer';
+}
+(function fitButtons() {
+  const blocks = document.querySelectorAll('.get-app');
+  if (!blocks.length) return;
+  const on = device(), ref = partnerRef();
+  document.documentElement.classList.add(`on-${on}`);
+  // The header button does the same as the main one; with a creator's code it goes to the buttons, where the code shows.
+  const top = document.querySelector('.top-actions a.btn');
+  if (top && document.getElementById('get')) top.href = STORES[on] && !ref ? STORES[on] : '#get';
+  if (!ref) return;
+  // The app stores don't pass a creator's code along, so show it here to copy. Checked first: only real codes show.
+  fetch(`${API}/partner`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check', code: ref.code }) })
+    .then((r) => r.json()).then((r) => {
+      if (!r.ok) return;
+      for (const b of blocks) {
+        if (b.hasAttribute('data-app-only')) continue; // they just signed up with it
+        const note = document.createElement('div');
+        note.className = 'get-code';
+        const line = document.createElement('p'), code = document.createElement('strong'), copy = document.createElement('button');
+        code.textContent = r.code;
+        line.append('Your code is ', code, '. Enter it when you sign up in the app.');
+        copy.type = 'button'; copy.className = 'btn ghost small'; copy.textContent = 'Copy code';
+        copy.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(r.code); copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy code'; }, 2500); }
+          catch { copy.textContent = 'Press and hold the code to copy it'; }
+        });
+        note.append(line, copy);
+        b.prepend(note);
+        const web = b.querySelector('.get-web a');
+        if (web) { web.className = 'btn ghost'; web.textContent = 'Or sign up here, code filled in'; }
+      }
+    }).catch(() => {});
+})();

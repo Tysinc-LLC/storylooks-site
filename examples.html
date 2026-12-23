@@ -6,7 +6,7 @@
 <title>Example looks · StoryLooks</title>
 <meta name="description" content="Example StoryLooks: complete outfits of real, shoppable pieces, shown on an AI-made model in everyday Midwest scenes.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=20261223">
 <style>
   .ex-look { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; padding: 30px 0; border-top: 1px solid var(--line); }
   .ex-photo { position: relative; border-radius: 14px; overflow: hidden; }
@@ -129,9 +129,12 @@
   <section class="section center">
     <h2>See yourself in it</h2>
     <p class="lead" style="font-size:1.0625rem;">Your first StoryLooks is free and arrives in about 5 minutes.</p>
-    <a class="btn" href="join.html">Get my StoryLooks, free</a>
-    <a class="btn ghost" href="https://apps.apple.com/us/app/storylooks-see-yourself-in-it/id6832738284" style="margin:8px 6px 0;">Get the iPhone app</a>
-    <a class="btn ghost" href="https://play.google.com/store/apps/details?id=com.tysinc.storylooks" style="margin:8px 6px 0;">Get it on Google Play</a>
+    <div class="get-app" id="get">
+      <a class="btn get-ios" href="https://apps.apple.com/us/app/storylooks-see-yourself-in-it/id6832738284">Get the iPhone app, free</a>
+      <a class="btn get-android" href="https://play.google.com/store/apps/details?id=com.tysinc.storylooks">Get the Android app, free</a>
+      <div class="get-qr"><img src="assets/img/get-the-app-qr.png" width="132" height="132" alt="Scan code that opens the StoryLooks app"><span>Or scan this with your phone's camera.</span></div>
+      <p class="get-web"><a href="join.html">No app? Get your looks by email instead.</a></p>
+    </div>
   </section>
   <footer class="foot">
     <a href="./">Home</a> · <a href="guides/holiday-party-outfits.html">Holiday party outfits</a> · <a href="guides/christmas-eve-church-outfits.html">Christmas Eve church outfits</a> · <a href="guides/new-years-eve-outfits.html">New Year's Eve outfits</a> · <a href="guides/cold-football-game-outfits.html">Cold football game outfits</a> · <a href="about.html">About</a> · <a href="contact.html">Contact</a> · <a href="help.html">Help</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a>
@@ -139,6 +142,6 @@
     <div style="margin-top:6px;">© 2026 Tysinc LLC (StoryLooks) · 136 S Dubuque Street, Iowa City, IA 52240</div>
   </footer>
 </div>
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=20261223"></script>
 </body>
 </html>

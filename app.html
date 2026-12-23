@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get the StoryLooks app</title>
+<meta name="description" content="Get the free StoryLooks app for iPhone or Android.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css?v=20261223">
+</head>
+<body>
+<div class="narrow center">
+  <header class="top"><a class="wordmark" href="./">STORYLOOKS</a></header>
+  <h1 style="font-size:2.125rem;margin-top:36px;">Get the StoryLooks app</h1>
+  <p class="muted">See yourself in real outfits you can purchase, set in scenes from your own life. It's free.</p>
+  <div class="get-app" id="get">
+      <a class="btn get-ios" href="https://apps.apple.com/us/app/storylooks-see-yourself-in-it/id6832738284">Get the iPhone app, free</a>
+      <a class="btn get-android" href="https://play.google.com/store/apps/details?id=com.tysinc.storylooks">Get the Android app, free</a>
+      <div class="get-qr"><img src="assets/img/get-the-app-qr.png" width="132" height="132" alt="Scan code that opens the StoryLooks app"><span>Or scan this with your phone's camera.</span></div>
+      <p class="get-web"><a href="join.html">No app? Get your looks by email instead.</a></p>
+    </div>
+</div>
+<script src="assets/app.js?v=20261223"></script>
+<script>
+  // The scan code opens this page: phones go straight to their store, unless there's a creator's code to show first.
+  if (!partnerRef() && STORES[device()]) location.replace(STORES[device()]);
+</script>
+</body>
+</html>

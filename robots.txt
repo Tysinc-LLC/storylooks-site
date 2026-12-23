@@ -12,3 +12,4 @@ Sitemap: https://storylooks.com/sitemap.xml
 Disallow: /partner.html
 Disallow: /partner-admin.html
 Disallow: /creator.html
+Disallow: /app

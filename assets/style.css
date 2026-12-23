@@ -255,3 +255,16 @@ details summary { cursor: pointer; }
 .pet-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .pet-row:last-child { border-bottom: 0; }
 .linkish { background: none; border: 0; padding: 4px 0; margin-top: 4px; color: var(--soft); text-decoration: underline; font: inherit; font-size: 0.875rem; cursor: pointer; }
+
+/* Sign-up buttons that fit the device (2026-12-23, app.js fitButtons). */
+.get-app .btn { margin: 4px 3px; line-height: 1.25; }
+.on-ios .get-android, .on-android .get-ios { display: none; }
+.get-qr { display: none; }
+.on-computer .get-qr { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 18px auto 4px; color: var(--soft); font-size: 0.9375rem; text-align: left; }
+.get-qr img { background: #fff; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.get-qr span { max-width: 170px; }
+.get-web { margin: 14px 0 0; font-size: 0.9375rem; }
+.get-web a:not(.btn) { color: var(--soft); display: inline-block; padding: 6px 0; }
+.get-code { max-width: 420px; margin: 0 auto 14px; padding: 14px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.get-code p { margin: 0 0 8px; }
+.get-code strong { letter-spacing: 1px; user-select: all; -webkit-user-select: all; }
