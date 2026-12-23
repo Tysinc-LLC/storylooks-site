@@ -6,7 +6,7 @@
 <title>StoryLooks Premium</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=20261223">
 <style>
   .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 6px; }
   .plan { border: 2px solid var(--line); border-radius: 14px; padding: 18px 16px; background: var(--card); cursor: pointer; text-align: left; font: inherit; color: inherit; }
@@ -44,6 +44,7 @@
       <button class="plan on" type="button" data-plan="monthly" role="radio" aria-checked="true"><div class="kicker" style="color:var(--soft);">Monthly</div><div class="price">$7.99</div><div class="fine">a month</div><div class="fine offer-line hidden" data-for="monthly"></div></button>
       <button class="plan" type="button" data-plan="yearly" role="radio" aria-checked="false"><div class="kicker">Yearly · save 17%</div><div class="price">$79.99</div><div class="fine">a year (about $6.67 a month)</div><div class="fine offer-line hidden" data-for="yearly"></div></button>
     </div>
+    <p style="margin:14px 0 4px;"><strong>Good to know:</strong> custom looks, Try it on and style chat are in the free StoryLooks app for iPhone and Android. Your weekly looks also come by email and on the website.</p>
     <button class="btn" id="subscribe" type="button" style="width:100%;margin-top:10px;">Subscribe</button>
     <p class="fine" id="terms" style="margin-top:10px;">Renews automatically at $7.99 a month, plus any sales tax, until you cancel. Cancel anytime from Manage subscription; you keep Premium until the end of the period you paid for. By subscribing you agree to our <a href="terms.html">Terms</a>. Payments are handled securely by Stripe.</p>
   </div>
@@ -52,6 +53,14 @@
     <div class="kicker">StoryLooks Premium</div>
     <h1 style="margin:8px 0 10px;" id="member-title">You have Premium</h1>
     <p class="muted" id="member-note"></p>
+    <div class="panel hidden" id="use-app">
+      <h2>Use all of it in the app</h2>
+      <p class="muted">Custom looks, Try it on and style chat are in the free StoryLooks app. Sign in with this same email, and your Premium is already on.</p>
+      <div class="get-app" data-app-only>
+        <a class="btn get-ios" href="https://apps.apple.com/us/app/storylooks-see-yourself-in-it/id6832738284">Get the iPhone app</a>
+        <a class="btn get-android" href="https://play.google.com/store/apps/details?id=com.tysinc.storylooks">Get the Android app</a>
+      </div>
+    </div>
     <button class="btn ghost" id="manage" type="button">Manage subscription</button>
     <p class="fine" id="manage-note" style="margin-top:10px;">Change your card, switch between monthly and yearly, or cancel.</p>
   </div>
@@ -59,7 +68,7 @@
   <p class="fine" style="margin-top:28px;">Back to <a id="back" href="./">your StoryLooks</a>. In the app, just switch back; Premium turns on by itself.</p>
   <footer class="foot"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a> · © 2026 Tysinc LLC (StoryLooks)</footer>
 </div>
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=20261223"></script>
 <script>
   // The app opens this page with a one-time code (c); the website with their page token (t).
   const c = param('c'), t = param('t');
@@ -103,6 +112,7 @@
     }
     setTerms();
     document.getElementById('member').classList.toggle('hidden', !r.plan.premium);
+    document.getElementById('use-app').classList.toggle('hidden', Boolean(c)); // came from the website: the app has the rest
     if (!r.plan.premium && !r.ready) {
       document.getElementById('subscribe').disabled = true;
       document.getElementById('subscribe').textContent = 'Coming very soon';
@@ -127,7 +137,7 @@
     // From the app (a one-time link code), say how to get back: iPhone shows "◀ StoryLooks" at the top left (owner, 2026-12-09).
     if (param('done') && r.plan.premium) showMessage(msg, c
       ? 'Welcome to Premium! Everything is turned on. Head back to the StoryLooks app to use it: tap "◀ StoryLooks" in the top-left corner, or just open the app.'
-      : 'Welcome to Premium! Everything is turned on.', true);
+      : 'Welcome to Premium! It\'s turned on.', true);
     show(r);
   }
   if (!c && !t) showMessage(msg, 'Open Premium from the StoryLooks app or your StoryLooks page.', false); else load();
