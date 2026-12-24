@@ -361,6 +361,22 @@ function reportLink(t, look, card) {
 }
 
 // A look that isn't ready yet: still being made, or (app drops) arriving later in the week.
+// The menu on every member page, under the header (owner, 2026-12-23: small text links were easy to miss).
+function siteNav(t, active) {
+  const q = `?t=${encodeURIComponent(t || '')}`;
+  const nav = el('nav', 'site-nav');
+  nav.setAttribute('aria-label', 'StoryLooks');
+  for (const [id, name, href] of [['week', 'This week', `week.html${q}`], ['tryon', 'Try it on', 'tryon.html'],
+    ['favorites', 'Favorites', `looks.html${q}#favorites`], ['past', 'Past looks', `looks.html${q}#past`], ['settings', 'Settings', `manage.html${q}`]]) {
+    const a = el('a', id === active ? 'on' : '', name);
+    a.href = href;
+    if (id === active) a.setAttribute('aria-current', 'page');
+    nav.appendChild(a);
+  }
+  document.querySelector('.site-nav')?.remove();
+  document.querySelector('header.top').after(nav);
+}
+
 function waitingCard(look, label) {
   const card = el('div', 'rate-look waiting');
   if (label) card.appendChild(el('div', 'kicker', label));

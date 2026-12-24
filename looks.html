@@ -6,16 +6,12 @@
 <title>Your looks · StoryLooks</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=20261223b">
+<link rel="stylesheet" href="assets/style.css?v=20261223c">
 </head>
 <body>
 <div class="narrow">
   <header class="top"><a class="wordmark" href="./">STORYLOOKS</a></header>
   <h1 style="font-size:2.125rem;" id="hello">Your looks</h1>
-  <div class="tabs" role="tablist">
-    <button type="button" class="tab" data-tab="past" role="tab">Past looks</button>
-    <button type="button" class="tab" data-tab="favorites" role="tab">Favorites</button>
-  </div>
   <div id="msg" class="hidden" role="status"></div>
 
   <section id="past" class="hidden">
@@ -31,7 +27,6 @@
   </section>
 
   <p class="fine center" style="margin-top:28px;">Products are shown for styling, and StoryLooks may earn a commission when you purchase through these links, at no cost to you. Brands shown aren't affiliated with or endorsing StoryLooks unless we say so.</p>
-  <p class="fine center" style="margin-top:12px;"><a id="back">Back to this week's looks</a> · <a href="tryon.html">Try it on</a></p>
 </div>
 
 <div id="viewer" class="viewer hidden" role="dialog" aria-modal="true">
@@ -41,23 +36,24 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=20261223b"></script>
+<script src="assets/app.js?v=20261223c"></script>
 <script>
   const t = param('t');
   const msg = document.getElementById('msg');
-  document.getElementById('back').href = `week.html?t=${encodeURIComponent(t || '')}`;
   if (!t) showMessage(msg, 'Open this page from a StoryLooks email, or sign in at storylooks.com/signin.html.', false);
 
-  // ----- tabs (Past looks / Favorites), remembered in the address so the email links can open either one -----
+  // ----- Past looks or Favorites: the address says which (menu and email links end in #past / #favorites) -----
   const loaded = {};
   function show(tab) {
-    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    siteNav(t, tab);
+    document.getElementById('hello').textContent = tab === 'past' ? 'Past looks' : 'Favorites';
     document.getElementById('past').classList.toggle('hidden', tab !== 'past');
     document.getElementById('favorites').classList.toggle('hidden', tab !== 'favorites');
     history.replaceState(null, '', `#${tab}`);
     if (!loaded[tab] && t) { loaded[tab] = true; tab === 'past' ? loadPast() : loadFavorites(); }
   }
-  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+  const here = () => show(location.hash === '#favorites' ? 'favorites' : 'past');
+  window.addEventListener('hashchange', here);
 
   // ----- past looks: a grid of photos per week; tap one to open the full look -----
   const weeks = document.getElementById('weeks');
@@ -169,7 +165,7 @@
     }
   }
 
-  show(location.hash === '#favorites' ? 'favorites' : 'past');
+  here();
 </script>
 </body>
 </html>

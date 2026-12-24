@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your feedback · StoryLooks</title>
+<title>Your looks · StoryLooks</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=20261223b">
+<link rel="stylesheet" href="assets/style.css?v=20261223c">
 </head>
 <body>
 <div class="narrow">
   <header class="top"><a class="wordmark" href="./">STORYLOOKS</a></header>
   <form class="panel" id="week">
-    <h1 style="font-size:2.125rem;" id="hello">How did we do?</h1>
-    <p class="muted">About 30 seconds. Answer whatever you like and skip the rest.</p>
-    <p class="looks-links"><a id="past-link" href="#">Past looks</a> · <a id="fav-link" href="#">My favorites</a> · <a href="tryon.html">Try it on</a> · <a id="settings-link" href="#">My settings</a></p>
+    <div class="kicker" id="week-of"></div>
+    <h1 style="font-size:2.125rem;" id="hello">Your looks</h1>
+    <p class="muted hidden" id="intro">Tap Shop this look to see the pieces, and tell us how we did. Answer whatever you like.</p>
+    <p class="next-drop hidden" id="next-drop"></p>
 
     <div id="looks"></div>
     <p class="fine" style="margin:6px 0 0;">Products are shown for styling, and StoryLooks may earn a commission when you purchase through these links, at no cost to you. Brands shown aren't affiliated with or endorsing StoryLooks unless we say so.</p>
+
+    <p class="fine hidden" id="get-app" style="margin:14px 0 0;">Style chat, looks on request and notifications are in our <a href="app.html">free app</a>. Sign in there with this same email.</p>
 
     <div id="msg" class="hidden" role="status"></div>
     <p class="fine hidden" id="asked" style="margin:22px 0 0;">Thanks for helping shape your upcoming looks. New questions open Saturday.</p>
@@ -43,12 +46,12 @@
     </div>
   </form>
 </div>
-<script src="assets/app.js?v=20261223b"></script>
+<script src="assets/app.js?v=20261223c"></script>
 <script>
   const t = param('t');
-  document.getElementById('past-link').href = `looks.html?t=${encodeURIComponent(t || '')}#past`;
-  document.getElementById('fav-link').href = `looks.html?t=${encodeURIComponent(t || '')}#favorites`;
-  document.getElementById('settings-link').href = `manage.html?t=${encodeURIComponent(t || '')}`;
+  // From an email's "Rate my looks" button (i = that email's week); otherwise this is their home page.
+  const fromEmail = Boolean(param('i'));
+  siteNav(t, fromEmail ? '' : 'week');
   const form = document.getElementById('week');
   const msg = document.getElementById('msg');
   const send = document.getElementById('send');
@@ -58,7 +61,30 @@
   let askWeek = true; // the weekly questions: open Saturday to Friday morning, once (server: account weekAsk)
   let askTitle = "Help shape next week's looks";
 
+  const dayOf = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/Chicago' });
+  const dayTime = (iso) => `${dayOf(iso)} at ${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'America/Chicago' }).replace(' AM', ' a.m.').replace(' PM', ' p.m.')} Central`;
+
+  // Weeks that drop a day at a time: newest day on top, like the app (owner, 2026-12-23: Sunday's looks on top of a
+  // Wednesday page read as last week's). Within a day the choices stay in order. Left-out looks get a line on their day.
+  function showDrops(looks, leftOut) {
+    looksBox.innerHTML = '';
+    const out = looks.filter((l) => !l.upcoming), next = looks.filter((l) => l.upcoming).map((l) => l.release_at).sort()[0];
+    const line = document.getElementById('next-drop');
+    line.textContent = next ? `Next looks: ${dayTime(next)}` : '';
+    line.classList.toggle('hidden', !next);
+    const days = [...new Set([...out, ...leftOut].map((l) => l.release_at))].sort().reverse();
+    for (const day of days) {
+      const name = `${dayOf(day)}'s look${out.concat(leftOut).filter((l) => l.release_at === day).length > 1 ? 's' : ''}`;
+      looksBox.appendChild(el('h2', 'day-head', name));
+      for (const l of out.filter((x) => x.release_at === day)) looksBox.appendChild(l.pending ? waitingCard(l, '') : lookCard(t, l, { label: l.opened ? '' : 'New' }));
+      const gone = leftOut.filter((x) => x.release_at === day).length;
+      if (gone) looksBox.appendChild(el('p', 'fine', `${gone === 1 ? "One of this day's looks" : `${gone} of this day's looks`} didn't pass our quality check, so we left ${gone === 1 ? 'it' : 'them'} out rather than show you something that wasn't right.${leftOut.some((x) => x.credit) ? " You have an extra custom look this month to make up for it." : ''}`));
+    }
+  }
+
+  let leftOut = [];
   function showLooks(looks) {
+    if (!fromEmail && looks.some((l) => l.release_at)) { showDrops(looks, leftOut); askHead(looks); return; }
     looksBox.innerHTML = '';
     // Show finished looks in order: if look 2 is still being made, look 3 waits too.
     let earlierWaiting = false;
@@ -68,6 +94,9 @@
       if (look.pending) earlierWaiting = true;
       looksBox.appendChild(wait ? waitingCard(look.upcoming ? look : { ...look, upcoming: false }, label) : lookCard(t, look, { label }));
     });
+    askHead(looks);
+  }
+  function askHead(looks) {
     if (looks.length && askWeek) {
       // The server words it: "next week's looks" Monday-Friday morning, "the week of Dec 21" on weekends.
       const h = el('h2', '', askTitle);
@@ -85,6 +114,7 @@
       await new Promise((r) => setTimeout(r, 12000));
       const r = await postJSON('account', { t, action: 'info', i: issueId }).catch(() => ({ ok: false }));
       if (!r.ok) continue;
+      leftOut = (r.issue && r.issue.left_out) || [];
       const now = stillMaking(r.looks || []);
       if (now !== waiting) showLooks(r.looks || []);
       waiting = now;
@@ -103,7 +133,12 @@
       // Friday after planning until Saturday: closed quietly (owner, 2026-12-09).
       if (!r.ask_closed) document.getElementById('asked').classList.remove('hidden');
     }
-    document.getElementById('hello').textContent = looks.length ? `How did we do, ${r.name}?` : askWeek ? `${askTitle}, ${r.name}` : `Hi, ${r.name}`;
+    leftOut = (r.issue && r.issue.left_out) || [];
+    document.getElementById('hello').textContent = !looks.length ? (askWeek ? `${askTitle}, ${r.name}` : `Hi, ${r.name}`)
+      : fromEmail ? `How did we do, ${r.name}?` : `Hi ${r.name}, here are your looks`;
+    document.getElementById('week-of').textContent = (looks.length && r.issue && r.issue.label) || '';
+    document.getElementById('intro').classList.toggle('hidden', !looks.length);
+    document.getElementById('get-app').classList.toggle('hidden', Boolean(r.has_app));
     showLooks(looks);
     // Welcome back after being away, or why this week has just one look (the server writes these).
     // From the "Keep my looks coming" button in an email: opening this page is what keeps them coming.

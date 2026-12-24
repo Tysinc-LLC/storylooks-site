@@ -6,11 +6,11 @@
 <title>Try it on · StoryLooks</title>
 <meta name="description" content="Paste a link to a piece from almost any store and see it on you.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=20261223b">
+<link rel="stylesheet" href="assets/style.css?v=20261223c">
 </head>
 <body>
 <div class="narrow">
-  <header class="top"><a class="wordmark" href="./">STORYLOOKS</a><a class="signin-link hidden" id="week-link">My looks</a></header>
+  <header class="top"><a class="wordmark" href="./">STORYLOOKS</a></header>
   <h1 style="font-size:2.125rem;">Try it on</h1>
   <p class="muted">Paste a link to a piece from almost any store, and see it on you before you buy.</p>
   <div id="msg" class="hidden" role="status"></div>
@@ -76,7 +76,7 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=20261223b"></script>
+<script src="assets/app.js?v=20261223c"></script>
 <script>
   // Same steps and wording as the app's Try it on (app/lib/screens/create.dart). Everything here needs the key from the
   // emailed code (webSignIn in app.js); the links in our emails don't open it.
@@ -319,8 +319,7 @@
     if (!me) { show('signed-out', true); return; }
     const s = await call('status');
     if (!s.ok) { showMessage(msg, s.message || 'Something went wrong. Please try again.', false); return; }
-    $('week-link').href = `week.html?t=${encodeURIComponent(me.t)}`;
-    show('week-link', true);
+    siteNav(me.t, 'tryon');
     $('premium').href = `premium.html?t=${encodeURIComponent(me.t)}`;
     $('who').textContent = me.name ? `Signed in as ${me.name}.` : '';
     show('main', true);
