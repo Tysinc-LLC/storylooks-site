@@ -6,7 +6,9 @@
 <title>Try it on · StoryLooks</title>
 <meta name="description" content="Paste a link to a piece from almost any store and see it on you.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=20261223c">
+<link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co" crossorigin>
+<link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co">
+<link rel="stylesheet" href="assets/style.css?v=20261223d">
 </head>
 <body>
 <div class="narrow">
@@ -20,6 +22,8 @@
     <p class="muted">We'll email you a 6-digit code. It keeps a forwarded email from using your try-ons.</p>
     <div class="actions"><a class="btn" href="signin.html?next=tryon">Sign in</a><a class="btn ghost" href="join.html">New here? Join free</a></div>
   </div>
+
+  <div class="loading" id="loading" role="status"><div class="spinner"></div>Loading…</div>
 
   <div id="main" class="hidden">
     <div class="panel hidden" id="wanted">
@@ -76,7 +80,7 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=20261223c"></script>
+<script src="assets/app.js?v=20261223d"></script>
 <script>
   // Same steps and wording as the app's Try it on (app/lib/screens/create.dart). Everything here needs the key from the
   // emailed code (webSignIn in app.js); the links in our emails don't open it.
@@ -279,10 +283,17 @@
   }
 
   let drawn = '';
+  const remember = (name, r) => { try { sessionStorage.setItem(`sl_try_${name}`, JSON.stringify({ who: me.key, r })); } catch { /* ignore */ } };
+  const lastTime = (name) => { try { const s = JSON.parse(sessionStorage.getItem(`sl_try_${name}`) || 'null'); return s && s.who === me.key ? s.r : null; } catch { return null; } };
   async function loadLooks() {
     clearTimeout(timer);
     const r = await call('looks');
     if (!r.ok) { timer = setTimeout(loadLooks, 20000); return; }
+    remember('looks', r);
+    drawLooks(r);
+  }
+  function drawLooks(r) {
+    clearTimeout(timer);
     const mine = (r.custom || []).filter((c) => c.request?.kind === 'tryon');
     // Redraw only when something changed, so an open Shop list doesn't fold up while another picture is being made.
     const now = JSON.stringify(mine.map((c) => [c.id, c.failed, c.looks.map((l) => [l.id, l.pending, l.dropped, l.title])]));
@@ -316,16 +327,22 @@
   $('signout').addEventListener('click', async () => { await call('web_signout'); forgetWebSignIn(); location.href = './'; });
 
   (async function start() {
-    if (!me) { show('signed-out', true); return; }
-    const s = await call('status');
-    if (!s.ok) { showMessage(msg, s.message || 'Something went wrong. Please try again.', false); return; }
+    if (!me) { show('loading', false); show('signed-out', true); return; }
     siteNav(me.t, 'tryon');
+    // Last time's page right away; the fresh status and looks are asked for together.
+    const old = lastTime('status'), oldLooks = lastTime('looks');
+    if (old) { show('loading', false); show('main', true); draw(); useStatus(old); if (oldLooks) drawLooks(oldLooks); }
+    const looksIn = loadLooks();
+    const s = await call('status');
+    show('loading', false);
+    if (!s.ok) { showMessage(msg, s.message || 'Something went wrong. Please try again.', false); return; }
+    remember('status', { ...s, wanted: undefined });
     $('premium').href = `premium.html?t=${encodeURIComponent(me.t)}`;
     $('who').textContent = me.name ? `Signed in as ${me.name}.` : '';
     show('main', true);
     draw();
     useStatus(s);
-    loadLooks();
+    await looksIn;
     // Counts as a visit, like opening their looks page (keeps their weekly looks coming).
     postJSON('account', { t: me.t, action: 'info', track: 'cards' }).catch(() => {});
   })();

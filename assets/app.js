@@ -1,5 +1,8 @@
 // StoryLooks website helpers (no frameworks, works on any phone).
 const API = 'https://bppaqhrssszivsecrlse.supabase.co/functions/v1';
+// Run next to the database (Oregon). Left alone, requests from the Midwest run in Ohio and every lookup crosses the
+// country and back, which made pages 2-3 times slower (owner, 2026-12-23).
+const fnUrl = (path) => `${API}/${path}${path.includes('?') ? '&' : '?'}forceFunctionRegion=us-west-2`;
 const param = (k) => new URLSearchParams(location.search).get(k);
 
 // Partner links (storylooks.com/?ref=sarah): remember the code for 30 days so the sign-up form can fill it in, and count
@@ -17,7 +20,7 @@ function partnerRef() {
   const code = ref.toUpperCase();
   try { localStorage.setItem('sl_ref', JSON.stringify({ code, at: Date.now() })); } catch { /* private mode: the form box still works */ }
   try { if (sessionStorage.getItem('sl_ref_seen') === code) return; sessionStorage.setItem('sl_ref_seen', code); } catch { /* ignore */ }
-  fetch(`${API}/partner`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'visit', code }) }).catch(() => {});
+  fetch(fnUrl('partner'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'visit', code }) }).catch(() => {});
 })();
 
 // Shrink a photo on the person's own phone before uploading: longest side 1600 px, JPEG.
@@ -68,15 +71,51 @@ function showMessage(el, text, good) {
 function webSignIn() {
   try { const s = JSON.parse(localStorage.getItem('sl_web') || 'null'); return s && s.key && s.t ? s : null; } catch { return null; }
 }
-function forgetWebSignIn() { try { localStorage.removeItem('sl_web'); } catch { /* ignore */ } }
+function forgetWebSignIn() { try { localStorage.removeItem('sl_web'); sessionStorage.clear(); } catch { /* ignore */ } }
 
 async function postJSON(path, body) {
-  const res = await fetch(`${API}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  return res.json().catch(() => ({ ok: false, message: 'Something went wrong. Please try again.' }));
+  const res = await fetch(fnUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return keepPictures(await res.json().catch(() => ({ ok: false, message: 'Something went wrong. Please try again.' })));
+}
+
+// Private pictures come with a new link on every visit, so the browser downloaded them again each time. Within a visit,
+// keep using the first link we got for a picture (links work for a week; kept only until this tab is closed).
+function keepPictures(data) {
+  let kept;
+  try { kept = JSON.parse(sessionStorage.getItem('sl_pics') || '{}'); } catch { return data; }
+  let added = false;
+  const now = Date.now();
+  const walk = (x) => {
+    if (!x || typeof x !== 'object') return;
+    for (const k of Object.keys(x)) {
+      const v = x[k];
+      if (typeof v === 'string') {
+        if ((k !== 'image' && k !== 'thumb') || !v.includes('/object/sign/')) continue;
+        const id = v.split('?')[0], old = kept[id];
+        if (old && now - old[1] < 864e5) x[k] = old[0]; else { kept[id] = [v, now]; added = true; }
+      } else walk(v);
+    }
+  };
+  walk(data);
+  if (added) try { sessionStorage.setItem('sl_pics', JSON.stringify(kept)); } catch { /* full or private window */ }
+  return data;
+}
+
+// Show what this page showed last time right away, then the fresh answer when it's in (only if something changed).
+// Kept only until the tab is closed, and only for the same person.
+async function postFast(name, who, path, body, draw, same = (r) => JSON.stringify(r)) {
+  const key = `sl_page_${name}`;
+  let old = null;
+  try { const s = JSON.parse(sessionStorage.getItem(key) || 'null'); if (s && s.who === who) old = s.r; } catch { /* ignore */ }
+  if (old) draw(old, true);
+  const r = await postJSON(path, body);
+  if (r.ok) try { sessionStorage.setItem(key, JSON.stringify({ who, r })); } catch { /* ignore */ }
+  if (!r.ok || !old || same(old) !== same(r)) draw(r, false);
+  return r;
 }
 
 async function postForm(path, form) {
-  const res = await fetch(`${API}/${path}`, { method: 'POST', body: form });
+  const res = await fetch(fnUrl(path), { method: 'POST', body: form });
   return res.json().catch(() => ({ ok: false, message: 'Something went wrong. Please try again.' }));
 }
 
@@ -277,7 +316,9 @@ function lookCard(t, look, { label, ratings = true } = {}) {
     // The small "StoryLooks · AI" tag sits on the corner of every photo, so a screenshot still says where it came
     // from and that it was made with AI (older photos already have it in the picture itself, ending in -s.jpg).
     const photo = el('div', 'photo');
-    const img = el('img'); img.src = look.image; img.alt = look.title; img.loading = 'lazy'; photo.appendChild(img);
+    // The small copy (~50 KB) shows at once, in the right shape, while the full picture loads over it.
+    if (look.thumb) photo.style.backgroundImage = `url("${look.thumb}")`;
+    const img = el('img'); img.width = 928; img.height = 1152; img.loading = 'lazy'; img.alt = look.title; img.src = look.image; photo.appendChild(img);
     if (!/-s\.jpg/.test(look.image)) photo.appendChild(el('span', 'ai-tag', 'StoryLooks · AI'));
     card.appendChild(photo);
   }
@@ -446,7 +487,7 @@ function device() {
   if (top && document.getElementById('get')) top.href = STORES[on] && !ref ? STORES[on] : '#get';
   if (!ref) return;
   // The app stores don't pass a creator's code along, so show it here to copy. Checked first: only real codes show.
-  fetch(`${API}/partner`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check', code: ref.code }) })
+  fetch(fnUrl('partner'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check', code: ref.code }) })
     .then((r) => r.json()).then((r) => {
       if (!r.ok) return;
       for (const b of blocks) {

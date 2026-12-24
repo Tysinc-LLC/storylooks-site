@@ -6,13 +6,17 @@
 <title>Your looks · StoryLooks</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=20261223c">
+<link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co" crossorigin>
+<link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co">
+<link rel="stylesheet" href="assets/style.css?v=20261223d">
 </head>
 <body>
 <div class="narrow">
   <header class="top"><a class="wordmark" href="./">STORYLOOKS</a></header>
   <h1 style="font-size:2.125rem;" id="hello">Your looks</h1>
   <div id="msg" class="hidden" role="status"></div>
+
+  <div class="loading" id="loading" role="status"><div class="spinner"></div>Loading…</div>
 
   <section id="past" class="hidden">
     <p class="muted">Every look we've made for you. Tap one to see it bigger, with its items.</p>
@@ -36,7 +40,7 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=20261223c"></script>
+<script src="assets/app.js?v=20261223d"></script>
 <script>
   const t = param('t');
   const msg = document.getElementById('msg');
@@ -46,6 +50,7 @@
   const loaded = {};
   function show(tab) {
     siteNav(t, tab);
+    if (!t) busy(false);
     document.getElementById('hello').textContent = tab === 'past' ? 'Past looks' : 'Favorites';
     document.getElementById('past').classList.toggle('hidden', tab !== 'past');
     document.getElementById('favorites').classList.toggle('hidden', tab !== 'favorites');
@@ -61,8 +66,18 @@
   let last = null;
   async function loadPast() {
     more.disabled = true;
-    const r = await postJSON('account', { t, action: 'past', ...(last ? { before: last } : {}) }).catch(() => ({ ok: false }));
+    const failed = () => ({ ok: false });
+    if (last) drawPast(await postJSON('account', { t, action: 'past', before: last }).catch(failed));
+    else {
+      busy(true);
+      const top = (r) => { if (r.ok) { weeks.innerHTML = ''; last = null; } drawPast(r); };
+      await postFast('past', t, 'account', { t, action: 'past' }, top, (r) => JSON.stringify((r.issues || []).map((i) => [i.id, i.looks.map((l) => ({ ...l, opened: 0 }))]))).catch(() => top(failed()));
+    }
     more.disabled = false;
+  }
+  const busy = (on) => document.getElementById('loading').classList.toggle('hidden', !on);
+  function drawPast(r) {
+    busy(false);
     if (!r.ok) { showMessage(msg, r.message || 'Could not load your looks. Try again.', false); return; }
     if (!r.issues.length && !last) weeks.appendChild(el('p', 'muted', 'Your looks will collect here.'));
     for (const issue of r.issues) {
@@ -107,10 +122,16 @@
   async function loadFavorites() {
     const list = document.getElementById('fav-list');
     list.innerHTML = '';
-    const r = await postJSON('account', { t, action: 'favorites' }).catch(() => ({ ok: false }));
+    busy(true);
+    await postFast('favorites', t, 'account', { t, action: 'favorites' }, drawFavorites).catch(() => drawFavorites({ ok: false }));
+  }
+  function drawFavorites(r) {
+    const list = document.getElementById('fav-list');
+    busy(false);
+    list.innerHTML = '';
     if (!r.ok) { showMessage(msg, r.message || 'Could not load your favorites. Try again.', false); return; }
-    if (!r.items.length) { list.appendChild(el('p', 'fav-empty', '♡')); return; }
     favFilters(r.items);
+    if (!r.items.length) { list.appendChild(el('p', 'fav-empty', '♡')); return; }
     for (const item of r.items) {
       const row = el('div', 'fav');
       row.dataset.kind = item.kind || 'other';

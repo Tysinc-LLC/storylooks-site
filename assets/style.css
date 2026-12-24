@@ -117,7 +117,8 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 /* Rating buttons on week.html: fill in where tapped, saved right away. */
 .rate-look { margin: 18px 0 26px; }
 .rate-look img { display: block; width: 100%; border-radius: 12px; background: var(--chip); }
-.rate-look .photo { position: relative; }
+.rate-look .photo { position: relative; border-radius: 12px; background: var(--chip) center / cover no-repeat; }
+.rate-look .photo img { height: auto; background: none; }
 .ai-tag { position: absolute; right: 2.5%; bottom: 2.5%; padding: 0.35em 0.7em; border-radius: 0.6em; background: rgba(0, 0, 0, 0.4);
   color: #fff; font-family: var(--serif); font-size: clamp(10px, 2.6vw, 14px); line-height: 1; pointer-events: none; }
 .rate-q { font-size: 0.9375rem; margin: 14px 0 8px; }
@@ -283,3 +284,4 @@ details summary { cursor: pointer; }
 .next-drop { background: var(--chip); border-radius: 12px; padding: 12px 14px; margin: 14px 0 0; font-size: 0.9375rem; }
 .day-head { margin: 28px 0 0; }
 .day-head + .rate-look { margin-top: 10px; }
+.loading { text-align: center; padding: 26px 0; color: var(--soft); }

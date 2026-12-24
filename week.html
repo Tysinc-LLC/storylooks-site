@@ -6,7 +6,9 @@
 <title>Your looks · StoryLooks</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=20261223c">
+<link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co" crossorigin>
+<link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co">
+<link rel="stylesheet" href="assets/style.css?v=20261223d">
 </head>
 <body>
 <div class="narrow">
@@ -17,6 +19,7 @@
     <p class="muted hidden" id="intro">Tap Shop this look to see the pieces, and tell us how we did. Answer whatever you like.</p>
     <p class="next-drop hidden" id="next-drop"></p>
 
+    <div class="loading" id="loading" role="status"><div class="spinner"></div>Getting your looks…</div>
     <div id="looks"></div>
     <p class="fine" style="margin:6px 0 0;">Products are shown for styling, and StoryLooks may earn a commission when you purchase through these links, at no cost to you. Brands shown aren't affiliated with or endorsing StoryLooks unless we say so.</p>
 
@@ -24,7 +27,7 @@
 
     <div id="msg" class="hidden" role="status"></div>
     <p class="fine hidden" id="asked" style="margin:22px 0 0;">Thanks for helping shape your upcoming looks. New questions open Saturday.</p>
-    <div id="ask">
+    <div id="ask" class="hidden">
     <p class="fine" id="ask-note" style="margin:10px 0 0;"></p>
     <h3 style="margin:22px 0 6px;">What's coming up in the next couple of weeks?</h3>
     <div class="choice" style="margin:10px 0 4px;" id="ideas">
@@ -46,7 +49,7 @@
     </div>
   </form>
 </div>
-<script src="assets/app.js?v=20261223c"></script>
+<script src="assets/app.js?v=20261223d"></script>
 <script>
   const t = param('t');
   // From an email's "Rate my looks" button (i = that email's week); otherwise this is their home page.
@@ -60,6 +63,24 @@
   let questions = [];
   let askWeek = true; // the weekly questions: open Saturday to Friday morning, once (server: account weekAsk)
   let askTitle = "Help shape next week's looks";
+
+  // The top of the page: greeting, week and looks. Drawn at once from the last visit in this tab, then again only if
+  // something changed.
+  function showTop(r) {
+    const looks = r.looks || [];
+    document.getElementById('loading').classList.add('hidden');
+    askWeek = r.ask_week !== false;
+    askTitle = r.ask_title || "Help shape next week's looks";
+    leftOut = (r.issue && r.issue.left_out) || [];
+    document.getElementById('hello').textContent = !looks.length ? (askWeek ? `${askTitle}, ${r.name}` : `Hi, ${r.name}`)
+      : fromEmail ? `How did we do, ${r.name}?` : `Hi ${r.name}, here are your looks`;
+    document.getElementById('week-of').textContent = (looks.length && r.issue && r.issue.label) || '';
+    document.getElementById('intro').classList.toggle('hidden', !looks.length);
+    document.getElementById('get-app').classList.toggle('hidden', Boolean(r.has_app));
+    showLooks(looks);
+  }
+  // "Opened" turns on as soon as a look is shown; that alone shouldn't redraw the page.
+  const sameTop = (r) => JSON.stringify([r.name, r.has_app, r.ask_week, r.ask_title, r.issue && [r.issue.label, r.issue.left_out], (r.looks || []).map((l) => ({ ...l, opened: 0 }))]);
 
   const dayOf = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/Chicago' });
   const dayTime = (iso) => `${dayOf(iso)} at ${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'America/Chicago' }).replace(' AM', ' a.m.').replace(' PM', ' p.m.')} Central`;
@@ -122,24 +143,14 @@
   }
 
   // A few quick questions this person hasn't answered yet (some allow more than one pick).
-  postJSON('account', { t, action: 'info', i: param('i') }).then((r) => {
+  postFast(`week${param('i') || ''}`, t, 'account', { t, action: 'info', i: param('i') }, (r) => { if (r.ok) showTop(r); }, sameTop).then((r) => {
+    document.getElementById('loading').classList.add('hidden');
     if (!r.ok) { showMessage(msg, r.message || 'This link is missing something. Use the link in your latest StoryLooks email.', false); return; }
     const looks = r.looks || [];
-    askWeek = r.ask_week !== false;
-    askTitle = r.ask_title || "Help shape next week's looks";
     document.getElementById('ask-note').textContent = r.ask_note || '';
-    if (!askWeek) {
-      document.getElementById('ask').classList.add('hidden');
-      // Friday after planning until Saturday: closed quietly (owner, 2026-12-09).
-      if (!r.ask_closed) document.getElementById('asked').classList.remove('hidden');
-    }
-    leftOut = (r.issue && r.issue.left_out) || [];
-    document.getElementById('hello').textContent = !looks.length ? (askWeek ? `${askTitle}, ${r.name}` : `Hi, ${r.name}`)
-      : fromEmail ? `How did we do, ${r.name}?` : `Hi ${r.name}, here are your looks`;
-    document.getElementById('week-of').textContent = (looks.length && r.issue && r.issue.label) || '';
-    document.getElementById('intro').classList.toggle('hidden', !looks.length);
-    document.getElementById('get-app').classList.toggle('hidden', Boolean(r.has_app));
-    showLooks(looks);
+    document.getElementById('ask').classList.toggle('hidden', !askWeek);
+    // Friday after planning until Saturday: closed quietly (owner, 2026-12-09).
+    if (!askWeek && !r.ask_closed) document.getElementById('asked').classList.remove('hidden');
     // Welcome back after being away, or why this week has just one look (the server writes these).
     // From the "Keep my looks coming" button in an email: opening this page is what keeps them coming.
     const kept = param('kept') ? ["Thanks! Your looks will keep coming."] : [];
@@ -200,7 +211,10 @@
       });
       box.appendChild(block);
     }
-  }).catch(() => {});
+  }).catch(() => {
+    document.getElementById('loading').classList.add('hidden');
+    showMessage(msg, "We couldn't reach StoryLooks. Check your connection and refresh the page.", false);
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
