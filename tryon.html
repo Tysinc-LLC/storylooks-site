@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try it on · StoryLooks</title>
+<meta name="description" content="Paste a link to a piece from almost any store and see it on you.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css?v=20261223b">
+</head>
+<body>
+<div class="narrow">
+  <header class="top"><a class="wordmark" href="./">STORYLOOKS</a><a class="signin-link hidden" id="week-link">My looks</a></header>
+  <h1 style="font-size:2.125rem;">Try it on</h1>
+  <p class="muted">Paste a link to a piece from almost any store, and see it on you before you buy.</p>
+  <div id="msg" class="hidden" role="status"></div>
+
+  <div class="panel hidden" id="signed-out">
+    <h2>Sign in first</h2>
+    <p class="muted">We'll email you a 6-digit code. It keeps a forwarded email from using your try-ons.</p>
+    <div class="actions"><a class="btn" href="signin.html?next=tryon">Sign in</a><a class="btn ghost" href="join.html">New here? Join free</a></div>
+  </div>
+
+  <div id="main" class="hidden">
+    <div class="panel hidden" id="wanted">
+      <div class="kicker">See it on you</div>
+      <div id="wanted-piece"></div>
+      <div class="actions"><button type="button" class="btn small" id="wanted-try">Try it on</button><button type="button" class="btn ghost small" id="wanted-later">Not now</button></div>
+    </div>
+
+    <div class="panel" id="maker">
+      <p class="fine" id="left" style="margin-top:0;"></p>
+      <div id="outfit" class="hidden">
+        <div class="kicker">Your outfit</div>
+        <p class="fine" id="outfit-note"></p>
+        <div id="pieces"></div>
+        <button type="button" class="linkish" id="add">+ Add another piece to this outfit</button>
+      </div>
+
+      <div id="enter">
+        <p class="fine" id="enter-note"></p>
+        <label for="link">Link to the piece</label>
+        <input id="link" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://store.com/products/...">
+        <label for="note">Anything to tell us? <span class="muted">(optional)</span></label>
+        <input id="note" type="text" maxlength="200" placeholder="Just the top, with black jeans">
+        <div class="actions">
+          <button type="button" class="btn" id="check">Check this piece</button>
+          <button type="button" class="btn ghost" id="shot-btn">Use a screenshot instead</button>
+          <button type="button" class="btn ghost hidden" id="cancel">Cancel</button>
+        </div>
+        <input id="shot" type="file" accept="image/*" class="hidden" aria-label="Screenshot of the piece">
+        <div id="refused" aria-live="polite"></div>
+      </div>
+
+      <div id="make-box" class="hidden">
+        <label for="moment">Where would you wear it, or anything else? <span class="muted">(optional)</span></label>
+        <input id="moment" type="text" maxlength="200" placeholder="Saturday errands, with white sneakers">
+        <p class="fine">We'll finish the outfit with pieces from our stores. Counts as one of your custom looks.</p>
+        <button type="button" class="btn" id="make" style="width:100%;">Make my look (1 picture)</button>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="none-left">
+      <h2 id="none-title"></h2>
+      <p class="muted" id="none-text"></p>
+      <a class="btn" id="premium">See Premium</a>
+    </div>
+
+    <section id="made" class="hidden">
+      <h2 style="margin-top:28px;">Your try-ons</h2>
+      <div id="looks"></div>
+    </section>
+
+    <p class="fine center" style="margin-top:28px;">Pictures are made with AI. The real piece may have branding or details not shown, so check the store for exact color and sizing. StoryLooks may earn a commission when you purchase through some links, at no cost to you. Not affiliated with the stores shown.</p>
+    <p class="fine center"><span id="who"></span> <button type="button" class="linkish" id="signout">Sign out</button></p>
+  </div>
+</div>
+
+<script src="assets/app.js?v=20261223b"></script>
+<script>
+  // Same steps and wording as the app's Try it on (app/lib/screens/create.dart). Everything here needs the key from the
+  // emailed code (webSignIn in app.js); the links in our emails don't open it.
+  const $ = (id) => document.getElementById(id);
+  const me = webSignIn();
+  const msg = $('msg');
+  const MAX_PIECES = 2;
+  const pieces = []; // checks that passed: { check_id, item, message, shot? }
+  let adding = false, refused = null, shot = null, lastPick = null, status = null, timer = null;
+
+  const call = (action, extra = {}) => postJSON('create', { t: me.key, action, ...extra })
+    .catch(() => ({ ok: false, message: "We couldn't reach StoryLooks. Check your connection and try again." }))
+    .then((r) => { if (r.code === 'signin') { forgetWebSignIn(); location.reload(); } return r; });
+  const show = (id, on) => $(id).classList.toggle('hidden', !on);
+
+  // ----- a piece, as the store shows it (or their own screenshot) -----
+  function pieceCard(r, onRemove) {
+    const i = r.item || {}, box = el('div', 'try-piece'), row = el('div', 'item');
+    row.style.borderTop = '0';
+    const src = i.image || (r.shot ? `data:image/jpeg;base64,${r.shot}` : '');
+    if (src) { const img = el('img', 'try-photo'); img.src = src; img.alt = ''; img.addEventListener('error', () => img.remove()); row.appendChild(img); }
+    const text = el('div', 'item-text');
+    text.append(el('div', 'item-brand', i.store || ''), el('div', 'item-name', i.label || ''));
+    if (i.title) text.appendChild(el('div', 'item-price', i.title));
+    if (i.price) text.appendChild(el('div', 'item-price', `$${i.price}`));
+    if (i.screenshot && r.allowed) text.appendChild(el('div', 'item-price', 'From your screenshot. No Shop button for this piece.'));
+    row.appendChild(text);
+    if (onRemove) { const x = el('button', 'linkish', 'Remove'); x.type = 'button'; x.addEventListener('click', onRemove); row.appendChild(x); }
+    box.appendChild(row);
+    if (r.message) box.appendChild(el('p', r.allowed ? 'fine' : 'fine try-bad', r.message));
+    return box;
+  }
+
+  // Same rule as the server: not two of a kind, and no dress with a top or bottom.
+  function clash(item) {
+    const all = [...pieces.map((p) => p.item), item], cats = all.map((i) => i.category);
+    const kinds = cats.filter((c) => c !== 'accessory');
+    const names = all.map((i) => String(i.label || '').toLowerCase().trim().split(/\s+/).pop().replace(/s$/, '')).filter(Boolean);
+    if (new Set(kinds).size !== kinds.length || new Set(names).size !== names.length) return 'You already have one of those in this outfit. Pick one of them.';
+    if (cats.includes('dress') && cats.some((c) => ['top', 'sweater', 'bottom'].includes(c))) return "A dress and that piece don't go in one outfit. Pick one of them.";
+    return null;
+  }
+
+  function draw() {
+    const entering = !pieces.length || adding;
+    show('outfit', pieces.length); show('enter', entering); show('make-box', pieces.length && !adding);
+    show('add', !adding && pieces.length < MAX_PIECES); show('cancel', adding);
+    $('outfit-note').textContent = pieces.length > 1 ? 'All of these go in one picture.' : 'This goes in one picture with pieces from our stores.';
+    $('pieces').replaceChildren(...pieces.map((r, n) => pieceCard(r, () => { pieces.splice(n, 1); adding = false; draw(); })));
+    $('enter-note').textContent = adding ? "It goes in the same picture. We'll fill in anything still missing (like shoes) from our stores."
+      : 'Works best when the store shows the piece on its own, not only on a model. For a screenshot, zoom in so just the piece fills it.';
+  }
+
+  function sayNo(text, r) {
+    const out = $('refused');
+    out.replaceChildren();
+    if (r) out.appendChild(pieceCard({ ...r, shot }));
+    else out.appendChild(el('p', 'try-bad', text));
+    // "Which one?" from a screenshot: a tap checks the same screenshot again for that piece.
+    if (r && shot && (r.pieces || []).length > 1) {
+      const row = el('div', 'pills');
+      const names = r.pieces.slice(0, 4).map((p) => [p, `the ${String(p).toLowerCase()}`]);
+      if (r.whole) names.push(['The whole outfit', 'the whole outfit']);
+      for (const [label, choice] of names) {
+        const b = el('button', 'pill', label); b.type = 'button';
+        b.addEventListener('click', () => {
+          let rest = $('note').value.trim();
+          if (lastPick && rest.startsWith(lastPick)) rest = rest.slice(lastPick.length).replace(/^[,\s]+/, '');
+          $('note').value = (rest ? `${choice}, ${rest}` : choice).slice(0, 200);
+          lastPick = choice;
+          run();
+        });
+        row.appendChild(b);
+      }
+      out.appendChild(row);
+    }
+  }
+
+  let busy = false;
+  async function run() {
+    if (busy) return;
+    const url = $('link').value.trim(), note = $('note').value.trim() || undefined;
+    if (!url && !shot) { sayNo('Paste a link to the piece, or use a screenshot of it.'); return; }
+    busy = true;
+    const btn = $('check');
+    btn.disabled = $('shot-btn').disabled = true;
+    btn.textContent = 'Checking the piece…';
+    $('refused').replaceChildren();
+    const r = await call('tryon_check', url ? { url, note } : { photo: shot, note });
+    busy = false;
+    btn.disabled = $('shot-btn').disabled = false;
+    refused = null;
+    if (!r.ok) sayNo(r.message || 'Something went wrong. Please try again.');
+    else if (!r.allowed) { refused = r; sayNo('', r); }
+    else if (clash(r.item)) sayNo(clash(r.item));
+    else {
+      pieces.push({ ...r, shot: url ? null : shot });
+      adding = false; shot = null; lastPick = null;
+      $('link').value = $('note').value = '';
+      draw();
+    }
+    btn.textContent = refused && shot ? 'Check my screenshot again' : 'Check this piece';
+  }
+  $('check').addEventListener('click', run);
+  $('link').addEventListener('input', () => { if ($('link').value.trim()) { shot = null; refused = null; $('check').textContent = 'Check this piece'; } });
+  for (const id of ['link', 'note']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+  $('shot-btn').addEventListener('click', () => $('shot').click());
+  $('shot').addEventListener('change', async () => {
+    const f = $('shot').files[0];
+    $('shot').value = '';
+    if (!f) return;
+    const small = await shrink(f);
+    const data = await new Promise((done) => { const rd = new FileReader(); rd.onload = () => done(String(rd.result)); rd.onerror = () => done(''); rd.readAsDataURL(small); });
+    if (!data) { sayNo("We couldn't read that picture."); return; }
+    shot = data.slice(data.indexOf(',') + 1);
+    $('link').value = '';
+    run();
+  });
+  $('add').addEventListener('click', () => { adding = true; $('refused').replaceChildren(); draw(); $('link').focus(); });
+  $('cancel').addEventListener('click', () => { adding = false; shot = null; draw(); });
+
+  // ----- make it, then watch for it -----
+  async function ask(request, btn) {
+    btn.disabled = true;
+    const r = await call('custom', { request });
+    btn.disabled = false;
+    showMessage(msg, r.message || (r.ok ? '' : 'Something went wrong. Please try again.'), r.ok);
+    msg.scrollIntoView({ block: 'center' });
+    if (!r.ok) return false;
+    useStatus(r);
+    loadLooks();
+    return true;
+  }
+  $('make').addEventListener('click', async () => {
+    const text = $('moment').value.trim();
+    if (await ask({ kind: 'tryon', check_ids: pieces.map((p) => p.check_id), ...(text ? { text } : {}) }, $('make'))) {
+      pieces.length = 0; $('moment').value = ''; draw();
+    }
+  });
+
+  function useStatus(s) {
+    status = s;
+    const c = s.custom || {}, left = c.left || 0;
+    $('left').textContent = s.premium ? `${left} of ${c.per_month} custom looks left this month` : left > 1 ? `You have ${left} free try-ons.` : 'You have 1 free try-on.';
+    show('maker', left > 0); show('none-left', !left);
+    if (!left) {
+      $('none-title').textContent = s.premium ? "That's all of this month's custom looks" : "You've used your free try-ons";
+      $('none-text').textContent = s.premium ? 'More on the 1st.' : 'Premium includes 10 custom looks every month, plus 12 looks a week.';
+      show('premium', !s.premium);
+    }
+    show('wanted', s.wanted && left > 0);
+    if (s.wanted) $('wanted-piece').replaceChildren(pieceCard({ allowed: true, item: { store: s.wanted.brand, label: s.wanted.title, image: s.wanted.image } }));
+  }
+  const wantedDone = () => { show('wanted', false); if (status) delete status.wanted; call('wanted_clear'); };
+  $('wanted-later').addEventListener('click', wantedDone);
+  $('wanted-try').addEventListener('click', () => {
+    $('link').value = status.wanted.url; shot = null;
+    wantedDone();
+    adding = pieces.length > 0;
+    draw();
+    run();
+  });
+
+  // Why a try-on was left out, and what usually fixes it (same words as the app).
+  function leftOut(c, l) {
+    const not = c.free ? "It didn't use up a free try-on, so you can try again." : "It didn't count toward your custom looks.";
+    const tip = l.face_me ? ' The AI had trouble matching your face. Adding 2 or 3 more photos of you in My settings (just you, good daylight, your face and your full body) usually fixes it.' : '';
+    if (l.piece_miss) {
+      const one = (c.request?.items || []).length > 1 ? ', or try it with just one piece' : '';
+      return `We couldn't get the ${String(l.piece_label || 'piece').toLowerCase()} to look like the real thing, so we left it out rather than show you something that isn't right. Busy patterns, unusual cuts and pieces shown only on a model are the hardest. Try another color of it, or a screenshot that shows just the piece${one}. ${not}${tip}`;
+    }
+    return `This one didn't pass our quality check, so we left it out rather than show you something that wasn't right. ${not}${tip}`;
+  }
+  function again(c) {
+    const b = el('button', 'btn ghost small', 'Try again');
+    b.type = 'button';
+    b.addEventListener('click', () => ask({ kind: 'tryon', retry_of: c.id }, b));
+    return b;
+  }
+  function making() {
+    const card = el('div', 'rate-look waiting');
+    card.append(el('h3', '', 'Making your picture'), el('div', 'spinner'), el('p', 'muted', "It usually takes a few minutes. You can close this page; it'll be here when you come back."));
+    return card;
+  }
+  function finished(l) {
+    const card = lookCard(me.t, l, { ratings: false });
+    // What we couldn't do exactly, from the planner.
+    if (l.note) (card.querySelector('.story') || card.querySelector('.photo'))?.after(el('p', 'try-note', l.note));
+    const del = el('button', 'linklike', 'Delete this picture');
+    del.type = 'button';
+    del.style.marginTop = '10px';
+    del.addEventListener('click', async () => {
+      if (!confirm('Delete this picture for good? It still counts toward your custom looks.')) return;
+      del.disabled = true;
+      const d = await call('delete_look', { look_id: l.id });
+      if (d.ok) card.remove(); else { del.disabled = false; showMessage(msg, d.message, false); }
+    });
+    card.appendChild(del);
+    return card;
+  }
+
+  let drawn = '';
+  async function loadLooks() {
+    clearTimeout(timer);
+    const r = await call('looks');
+    if (!r.ok) { timer = setTimeout(loadLooks, 20000); return; }
+    const mine = (r.custom || []).filter((c) => c.request?.kind === 'tryon');
+    // Redraw only when something changed, so an open Shop list doesn't fold up while another picture is being made.
+    const now = JSON.stringify(mine.map((c) => [c.id, c.failed, c.looks.map((l) => [l.id, l.pending, l.dropped, l.title])]));
+    if (now !== drawn) {
+      const later = drawn !== '';
+      drawn = now;
+      const cards = [];
+      for (const c of mine) {
+        if (c.failed) {
+          const card = el('div', 'rate-look');
+          card.append(el('p', 'muted', `Something went wrong on our end, so this one couldn't be made. ${c.free ? "It didn't use up a free try-on." : "It didn't count toward your custom looks."}`), again(c));
+          cards.push(card);
+        } else if (!c.looks.length) cards.push(making());
+        else for (const l of c.looks) {
+          if (l.pending) cards.push(making());
+          else if (l.dropped) { const card = el('div', 'rate-look'); card.append(el('p', 'muted', leftOut(c, l)), again(c)); cards.push(card); }
+          else cards.push(finished(l));
+        }
+      }
+      $('looks').replaceChildren(...cards);
+      show('made', cards.length);
+      // A picture that was left out gives the try back, so read the count again.
+      if (later) call('status').then((s) => { if (s.ok) useStatus(s); });
+    }
+    if (mine.some((c) => !c.failed && (!c.looks.length || c.looks.some((l) => l.pending)))) timer = setTimeout(loadLooks, 12000);
+  }
+
+  // Phones and background tabs pause the timer, so look again the moment they come back to the page.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && status) loadLooks(); });
+
+  $('signout').addEventListener('click', async () => { await call('web_signout'); forgetWebSignIn(); location.href = './'; });
+
+  (async function start() {
+    if (!me) { show('signed-out', true); return; }
+    const s = await call('status');
+    if (!s.ok) { showMessage(msg, s.message || 'Something went wrong. Please try again.', false); return; }
+    $('week-link').href = `week.html?t=${encodeURIComponent(me.t)}`;
+    show('week-link', true);
+    $('premium').href = `premium.html?t=${encodeURIComponent(me.t)}`;
+    $('who').textContent = me.name ? `Signed in as ${me.name}.` : '';
+    show('main', true);
+    draw();
+    useStatus(s);
+    loadLooks();
+    // Counts as a visit, like opening their looks page (keeps their weekly looks coming).
+    postJSON('account', { t: me.t, action: 'info', track: 'cards' }).catch(() => {});
+  })();
+</script>
+</body>
+</html>

@@ -268,3 +268,10 @@ details summary { cursor: pointer; }
 .get-code { max-width: 420px; margin: 0 auto 14px; padding: 14px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .get-code p { margin: 0 0 8px; }
 .get-code strong { letter-spacing: 1px; user-select: all; -webkit-user-select: all; }
+
+/* Try it on (tryon.html, 2026-12-23) */
+.try-piece { background: var(--chip); border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; margin: 10px 0; }
+.try-photo { width: 72px; height: 90px; object-fit: cover; border-radius: 8px; background: #fff; flex: none; }
+.try-bad { color: var(--bad); }
+.try-note { background: var(--chip); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 0.875rem; }
+#maker .btn, #wanted .btn { line-height: 1.25; }

@@ -64,6 +64,12 @@ function showMessage(el, text, good) {
   el.className = `msg ${good ? 'good' : 'bad'}`;
 }
 
+// Signed in on this device with an emailed code (signin.html): the key opens Try it on for 30 days; `t` is their page link.
+function webSignIn() {
+  try { const s = JSON.parse(localStorage.getItem('sl_web') || 'null'); return s && s.key && s.t ? s : null; } catch { return null; }
+}
+function forgetWebSignIn() { try { localStorage.removeItem('sl_web'); } catch { /* ignore */ } }
+
 async function postJSON(path, body) {
   const res = await fetch(`${API}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return res.json().catch(() => ({ ok: false, message: 'Something went wrong. Please try again.' }));
@@ -230,12 +236,16 @@ function shopBlock(t, look) {
     text.append(el('div', 'item-brand', p.brand), el('div', 'item-name', p.label || p.name));
     if (p.label) text.appendChild(el('div', 'item-price', p.name));
     text.appendChild(el('div', 'item-price', p.price));
-    const shop = el('a', 'btn small', 'Shop');
-    shop.href = p.shop;
-    shop.target = '_blank';
-    shop.rel = 'noopener';
     const actions = el('div', 'item-actions');
-    actions.append(heartButton(t, look.id, p.n, p.hearted), shop);
+    // A piece they brought themselves (Try it on) can't be hearted; one from a screenshot has no store link.
+    if (p.heartable !== false) actions.append(heartButton(t, look.id, p.n, p.hearted));
+    if (p.shop) {
+      const shop = el('a', 'btn small', 'Shop');
+      shop.href = p.shop;
+      shop.target = '_blank';
+      shop.rel = 'noopener';
+      actions.append(shop);
+    }
     row.append(text, actions);
     list.appendChild(row);
   }

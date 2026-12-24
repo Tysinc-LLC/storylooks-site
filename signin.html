@@ -6,7 +6,7 @@
 <title>Sign in · StoryLooks</title>
 <meta name="description" content="Sign in to see your StoryLooks, favorites and settings.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=20261223b">
 </head>
 <body>
 <div class="narrow">
@@ -34,7 +34,7 @@
   <p class="fine center" style="margin-top:24px;">New to StoryLooks? <a href="join.html">Join free</a> · <a href="help.html">Help</a></p>
 </div>
 
-<script src="assets/app.js?v=20261209"></script>
+<script src="assets/app.js?v=20261223b"></script>
 <script>
   const msg = document.getElementById('msg');
   const emailIn = document.getElementById('email');
@@ -68,7 +68,9 @@
     if (!r.ok) return showMessage(msg, r.message || 'Something went wrong. Please try again.', false);
     // The code proved the email, so the photos on the settings page open without a second code (this tab only).
     try { sessionStorage.setItem('sl_photo_pass', r.pass); } catch { /* private window: they'll get a photo code instead */ }
-    location.href = `week.html?t=${encodeURIComponent(r.token)}`;
+    // Opens Try it on, on this device, for 30 days (or until they sign out there).
+    if (r.key) { try { localStorage.setItem('sl_web', JSON.stringify({ key: r.key, t: r.token, name: r.name || '' })); } catch { /* private window */ } }
+    location.href = param('next') === 'tryon' ? 'tryon.html' : `week.html?t=${encodeURIComponent(r.token)}`;
   }
 
   document.getElementById('send').addEventListener('click', send);
