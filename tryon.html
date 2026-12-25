@@ -67,7 +67,8 @@
     <div class="panel hidden" id="none-left">
       <h2 id="none-title"></h2>
       <p class="muted" id="none-text"></p>
-      <a class="btn" id="premium">See Premium</a>
+      <p class="hidden" id="pack-text"></p>
+      <div class="actions"><a class="btn" id="premium">See Premium</a><a class="btn hidden" id="packs">Get more looks</a></div>
     </div>
 
     <section id="made" class="hidden">
@@ -224,12 +225,16 @@
   function useStatus(s) {
     status = s;
     const c = s.custom || {}, left = c.left || 0;
-    $('left').textContent = s.premium ? `${left} of ${c.per_month} custom looks left this month` : left > 1 ? `You have ${left} free try-ons.` : 'You have 1 free try-on.';
+    $('left').textContent = s.premium || c.extra ? `${s.premium ? `${c.included ?? left} of ${c.per_month} custom looks left this month` : `${left} custom looks left`}${s.premium && c.extra ? `, plus ${c.extra} extra` : ''}` : left > 1 ? `You have ${left} free try-ons.` : 'You have 1 free try-on.';
     show('maker', left > 0); show('none-left', !left);
     if (!left) {
       $('none-title').textContent = s.premium ? "That's all of this month's custom looks" : "You've used your free try-ons";
       $('none-text').textContent = s.premium ? 'More on the 1st.' : 'Premium includes 10 custom looks every month, plus 12 looks a week.';
       show('premium', !s.premium);
+      const packs = c.packs || [];
+      show('packs', packs.length); show('pack-text', packs.length);
+      $('packs').classList.toggle('ghost', !s.premium);
+      $('pack-text').textContent = `Or add extra looks: ${packs.map((p) => `${p.looks} for ${p.price}`).join(' or ')}. One payment, and they never expire.`;
     }
     show('wanted', s.wanted && left > 0);
     if (s.wanted) $('wanted-piece').replaceChildren(pieceCard({ allowed: true, item: { store: s.wanted.brand, label: s.wanted.title, image: s.wanted.image } }));
@@ -338,6 +343,7 @@
     if (!s.ok) { showMessage(msg, s.message || 'Something went wrong. Please try again.', false); return; }
     remember('status', { ...s, wanted: undefined });
     $('premium').href = `premium.html?t=${encodeURIComponent(me.t)}`;
+    $('packs').href = `more-looks.html?t=${encodeURIComponent(me.t)}`;
     $('who').textContent = me.name ? `Signed in as ${me.name}.` : '';
     show('main', true);
     draw();

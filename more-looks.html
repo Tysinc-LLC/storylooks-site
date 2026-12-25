@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extra custom looks · StoryLooks</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co" crossorigin>
+<link rel="stylesheet" href="assets/style.css?v=20261223d">
+<style>
+  .packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 12px; margin: 18px 0 6px; }
+  .pack { border: 2px solid var(--line); border-radius: 14px; padding: 18px 16px; background: var(--card); }
+  .pack .price { font-family: var(--serif); font-size: 1.625rem; margin: 4px 0 12px; }
+</style>
+</head>
+<body>
+<div class="narrow">
+  <header class="top"><a class="wordmark" href="./">STORYLOOKS</a></header>
+  <div id="msg" class="hidden" role="status"></div>
+  <div class="loading" id="loading" role="status"><div class="spinner"></div>Loading…</div>
+
+  <div id="main" class="hidden">
+    <h1 style="margin:8px 0 10px;">Extra custom looks</h1>
+    <p id="have"></p>
+    <div id="sale" class="hidden">
+      <p class="muted">Use them for anything you'd make with a custom look: Try it on, a request, a theme, a vacation, a remix or a couple picture. Each picture uses one.</p>
+      <div class="packs" id="packs"></div>
+      <p class="fine">One payment, plus any sales tax. Not a subscription. Extra looks never expire and are used after your included ones. A look that doesn't pass our quality check isn't counted. Unused looks are lost if you delete your account, and aren't refundable except where the law requires it. If something went wrong, email <a href="mailto:hello@storylooks.com">hello@storylooks.com</a> and we'll make it right. By buying you agree to our <a href="terms.html">Terms</a>. Payments are handled securely by Stripe.</p>
+      <div class="panel hidden" id="compare">
+        <h2>Or go Premium</h2>
+        <p class="muted">$7.99 a month gets you 10 custom looks every month, plus 12 looks a week instead of 3. Extra looks cost less with Premium, too. Renews monthly until you cancel.</p>
+        <a class="btn ghost" id="premium">See Premium</a>
+      </div>
+    </div>
+  </div>
+
+  <p class="fine" style="margin-top:28px;">Back to <a id="back" href="./">your StoryLooks</a>. In the app, just switch back; your looks are there.</p>
+  <footer class="foot"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a> · © 2026 Tysinc LLC (StoryLooks)</footer>
+</div>
+<script src="assets/app.js?v=20261223d"></script>
+<script>
+  // Packs of extra custom looks. The app opens this with a one-time code (c); the website with their page token (t).
+  const c = param('c'), t = param('t'), paid = param('done');
+  const who = c ? { c } : { t };
+  const $ = (id) => document.getElementById(id);
+  const msg = $('msg');
+  if (t) $('back').href = `tryon.html`;
+  $('premium').href = `premium.html?${new URLSearchParams(who)}`;
+
+  async function buy(id, btn) {
+    btn.disabled = true;
+    const r = await postJSON('billing', { ...who, action: 'pack', pack: id }).catch(() => ({ ok: false }));
+    if (r.ok && r.url) { location.href = r.url; return; }
+    showMessage(msg, r.message || 'Something went wrong. Please try again.', false);
+    msg.scrollIntoView({ block: 'center' });
+    btn.disabled = false;
+  }
+
+  function show(r) {
+    $('main').classList.remove('hidden');
+    const parts = [];
+    if (r.included) parts.push(r.premium ? `${r.included} of this month's custom looks` : `${r.included} free custom look${r.included === 1 ? '' : 's'}`);
+    if (r.extra) parts.push(`${r.extra} extra look${r.extra === 1 ? '' : 's'}`);
+    $('have').textContent = parts.length ? `You have ${parts.join(' and ')} left.` : "You've used all of your custom looks.";
+    $('sale').classList.toggle('hidden', !r.packs.length);
+    if (!r.packs.length && !paid) showMessage(msg, "Extra custom looks aren't for sale yet. Check back soon.", false);
+    $('compare').classList.toggle('hidden', r.premium);
+    $('packs').replaceChildren(...r.packs.map((p) => {
+      const card = el('div', 'pack');
+      const b = el('button', 'btn', `Get ${p.looks} looks`);
+      b.type = 'button';
+      b.style.width = '100%';
+      b.addEventListener('click', () => buy(p.id, b));
+      card.append(el('div', 'kicker', `${p.looks} custom looks`), el('div', 'price', p.price), b);
+      return card;
+    }));
+  }
+
+  async function load(tries = 0) {
+    const r = await postJSON('billing', { ...who, action: 'packs_status', ...(paid ? { session: paid } : {}) }).catch(() => ({ ok: false }));
+    if (!r.ok) { $('loading').classList.add('hidden'); showMessage(msg, r.message || 'This link has expired. Open it again from the app or your StoryLooks page.', false); return; }
+    // Just back from paying: Stripe tells us within a few seconds.
+    if (paid && !r.bought && tries < 10) { showMessage(msg, 'Thanks! Adding your looks…', true); setTimeout(() => load(tries + 1), 2000); return; }
+    $('loading').classList.add('hidden');
+    if (paid) showMessage(msg, !r.bought ? "Thanks! Your payment is still being confirmed. Your looks will show up in a few minutes."
+      : `${r.bought} extra looks added. ${c ? 'Head back to the StoryLooks app to use them: tap "◀ StoryLooks" in the top-left corner, or just open the app.' : 'They\'re ready to use.'}`, true);
+    show(r);
+  }
+  if (!c && !t) { $('loading').classList.add('hidden'); showMessage(msg, 'Open this page from Try it on in the StoryLooks app or website.', false); } else load();
+</script>
+</body>
+</html>
