@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="assets/style.css">
 <title>Partners (owner) · StoryLooks</title>
 <meta name="robots" content="noindex">
+<style>.card input:not([type=checkbox]) { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; padding: 10px 12px; margin: 0 0 8px; }</style>
 </head>
 <body>
 <div class="narrow">
@@ -28,6 +29,18 @@
     <input id="press-code" placeholder="Code (e.g. PRESSCITIZEN)" maxlength="20">
     <input id="press-email" placeholder="Reporter's email (optional, just for your records)" maxlength="120">
     <button class="btn small" id="press-make" type="button">Make a press code</button>
+  </div>
+  <div class="card" style="margin:12px 0;">
+    <h3>Remove a brand</h3>
+    <p class="fine">For when a brand says no. Its store photos come off the app, website and future emails, and no new pictures are made from its pieces. The piece's name and Shop button stay. Finished pictures of members stay in their own looks. You can bring a brand back anytime.</p>
+    <input id="brand-name" list="brand-list" placeholder="Brand (e.g. Everlane)" aria-label="Brand" maxlength="80" autocomplete="off">
+    <datalist id="brand-list"></datalist>
+    <input id="brand-domain" placeholder="Its website (only needed if it's not one of our stores)" aria-label="Brand's website" maxlength="120" autocapitalize="none">
+    <input id="brand-note" placeholder="Note to yourself (optional, e.g. emailed Jan 4)" aria-label="Note" maxlength="300">
+    <button class="btn small" id="brand-check" type="button">See what would change</button>
+    <div id="brand-preview" role="status"></div>
+    <div id="brand-msg" class="hidden" role="status"></div>
+    <div id="brand-removed"></div>
   </div>
   <h2>Partners and press codes</h2>
   <div id="list"></div>
@@ -85,8 +98,69 @@
     showMessage(msg, x.message || 'Something went wrong.', x.ok);
     if (x.ok) { ids.forEach((i) => { document.getElementById(i).value = ''; }); load(); }
   };
+  // The brand switch (2026-12-26): see the numbers first, then confirm.
+  const $ = (id) => document.getElementById(id), brandMsg = $('brand-msg');
+  const many = (n, one, more) => `${Number(n).toLocaleString()} ${n === 1 ? one : more}`;
+  async function loadBrands() {
+    const r = await postJSON('partner', { action: 'admin_brands', key });
+    if (!r.ok) return;
+    $('brand-list').replaceChildren(...r.stores.map((x) => { const o = el('option'); o.value = x.brand; return o; }));
+    const box = $('brand-removed'); box.innerHTML = '';
+    if (r.removed.length) box.appendChild(el('p', '', 'Removed brands'));
+    for (const b of r.removed) {
+      const row = el('p', 'fine', `${b.brand} · removed ${when(b.removed_at)}${b.note ? ' · ' + b.note : ''} `);
+      const back = el('button', 'btn small ghost', 'Bring back');
+      back.type = 'button';
+      back.onclick = async () => {
+        if (!confirm(`Bring ${b.brand} back? Its photos will show again and it can be picked for new looks.`)) return;
+        back.disabled = true;
+        const x = await postJSON('partner', { action: 'admin_brand_restore', key, brand: b.brand });
+        showMessage(brandMsg, x.message || 'Something went wrong.', x.ok);
+        loadBrands();
+      };
+      row.appendChild(back); box.appendChild(row);
+    }
+  }
+  // Our public pages are plain files the switch can't change, so say which ones mention the brand.
+  async function pagesNaming(brand) {
+    try {
+      const xml = await (await fetch('sitemap.xml')).text();
+      const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname.slice(1) || 'index.html');
+      const hits = await Promise.all(paths.map(async (p) => {
+        const res = await fetch(p);
+        if (!res.ok) throw new Error(p);
+        return (await res.text()).replaceAll('&amp;', '&').toLowerCase().includes(brand.toLowerCase()) ? p : null;
+      }));
+      return hits.filter(Boolean);
+    } catch { return null; }
+  }
+  $('brand-check').onclick = async () => {
+    const button = $('brand-check'), box = $('brand-preview'); button.disabled = true; box.innerHTML = ''; brandMsg.className = 'hidden';
+    const ask = { action: 'admin_brand_remove', key, brand: $('brand-name').value, domain: $('brand-domain').value, note: $('brand-note').value };
+    const r = await postJSON('partner', ask);
+    button.disabled = false;
+    if (!r.ok) { showMessage(brandMsg, r.message || 'Something went wrong.', false); return; }
+    const f = r.found, others = f.names.filter((n) => n !== r.brand);
+    box.appendChild(el('p', '', `Removing ${r.brand}${r.domain ? ` (${r.domain})` : ''}:`));
+    box.appendChild(el('p', 'fine', `${many(f.products, 'product', 'products')} we can pick from · ${many(f.looks, 'finished look', 'finished looks')} · ${many(f.favorites, 'favorite', 'favorites')} · ${many(f.making, 'look', 'looks')} being made now (we swap the piece)`));
+    if (others.length) box.appendChild(el('p', 'fine', `This also matches: ${others.join(', ')}. If that's not right, type the full brand name.`));
+    if (!f.products && !f.looks && !f.favorites) box.appendChild(el('p', 'fine', "We don't have anything from this brand saved. Removing it blocks it in Try it on. Add its website so links are blocked too."));
+    const pages = await pagesNaming(r.brand);
+    if (pages === null) box.appendChild(el('p', 'fine', "Couldn't check our public pages. Ask Claude to look for this brand on the website."));
+    else if (pages.length) box.appendChild(el('p', 'fine', `Also named on these public pages, which this button can't change: ${pages.join(', ')}. Ask Claude to take it off them.`));
+    const go = el('button', 'btn small', `Remove ${r.brand}`); go.type = 'button';
+    go.onclick = async () => {
+      go.disabled = true; go.textContent = 'Removing…';
+      const x = await postJSON('partner', { ...ask, confirm: true });
+      showMessage(brandMsg, x.message || 'Something went wrong.', x.ok);
+      box.innerHTML = '';
+      if (x.ok) { for (const id of ['brand-name', 'brand-domain', 'brand-note']) $(id).value = ''; loadBrands(); }
+    };
+    box.appendChild(go);
+  };
   load();
   loadTrials();
+  loadBrands();
 </script>
 </body>
 </html>
