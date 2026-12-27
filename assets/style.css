@@ -101,6 +101,10 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
   color: var(--soft); font-size: 0.9375rem;
 }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+/* Long words, like our email address, break onto the next line at very large text. */
+body { overflow-wrap: break-word; }
+/* Keyboard users can see which upload box they're on. */
+.drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .drop.has { border-style: solid; background: #fff; }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .thumbs img { width: 64px; height: 80px; object-fit: cover; border-radius: 8px; }
@@ -138,6 +142,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .steps-bar span.on { background: var(--ink); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .step-buttons { display: flex; gap: 10px; margin-top: 4px; }
+.step-buttons { flex-wrap: wrap; }
 .step-buttons .btn { flex: 1; }
 .step-buttons .btn.ghost { flex: 0 0 auto; }
 

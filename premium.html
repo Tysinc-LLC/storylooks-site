@@ -8,9 +8,9 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co" crossorigin>
 <link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co">
-<link rel="stylesheet" href="assets/style.css?v=20261223d">
+<link rel="stylesheet" href="assets/style.css?v=20261226">
 <style>
-  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 6px; }
+  .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 12px; margin: 18px 0 6px; }
   .plan { border: 2px solid var(--line); border-radius: 14px; padding: 18px 16px; background: var(--card); cursor: pointer; text-align: left; font: inherit; color: inherit; }
   .plan.on { border-color: var(--ink); }
   .plan .price { font-family: var(--serif); font-size: 1.625rem; margin: 4px 0; }
@@ -49,6 +49,7 @@
     <p style="margin:14px 0 4px;"><strong>Good to know:</strong> your weekly looks and Try it on work here on the website and in the app. Looks on request, themes, vacations, remixes, couple pictures and style chat are in the free StoryLooks app for iPhone and Android.</p>
     <button class="btn" id="subscribe" type="button" style="width:100%;margin-top:10px;">Subscribe</button>
     <p class="fine" id="terms" style="margin-top:10px;">Renews automatically at $7.99 a month, plus any sales tax, until you cancel. Cancel anytime from Manage subscription; you keep Premium until the end of the period you paid for. By subscribing you agree to our <a href="terms.html">Terms</a>. Payments are handled securely by Stripe.</p>
+    <p class="fine"><strong>Refunds:</strong> payments aren't refundable, except where the law requires it. If something went wrong, like a charge you didn't expect, email <a href="mailto:hello@storylooks.com">hello@storylooks.com</a> and we'll make it right.</p>
   </div>
 
   <div id="member" class="hidden">
