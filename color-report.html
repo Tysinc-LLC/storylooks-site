@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Report · StoryLooks</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css?v=20261219b">
+<style>
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }
+  .three img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; display: block; }
+  .perks { padding-left: 20px; } .perks li { margin: 6px 0; }
+  .portrait { margin: 0 0 18px; }
+  .portrait h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 1.1875rem; }
+  .shot { position: relative; }
+  .shot img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; display: block; background: var(--chip); }
+  .shot .pending { width: 100%; aspect-ratio: 4 / 5; border-radius: 12px; background: var(--chip); display: grid; place-items: center; color: var(--soft); text-align: center; padding: 20px; box-sizing: border-box; }
+  .dot { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); flex: none; display: inline-block; }
+  .dot.sm { width: 28px; height: 28px; }
+  .line { display: flex; gap: 14px; align-items: flex-start; margin: 14px 0; }
+  .line p { margin: 0; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 12px 10px; margin: 8px 0 16px; }
+  .swatches div { width: 5rem; text-align: center; font-size: 0.75rem; color: var(--soft); line-height: 1.3; }
+  .swatches .dot { display: block; margin: 0 auto 4px; }
+  #report h2 { margin-top: 34px; }
+</style>
+</head>
+<body>
+<div class="narrow">
+  <header class="top"><a class="wordmark" href="./">STORYLOOKS</a></header>
+  <div id="msg" class="hidden" role="status"></div>
+
+  <div id="pitch" class="hidden">
+    <div class="kicker">Color Report</div>
+    <h1 style="margin:8px 0 10px;">See yourself in your best colors</h1>
+    <div class="three" id="samples"></div>
+    <p class="fine">Sample shown with an AI-made model. Yours are pictures of you.</p>
+    <ul class="perks">
+      <li><strong>Pictures of you</strong> in your best colors, in real pieces you can shop.</li>
+      <li><strong>How to wear each of your colors</strong>, and outfits by color.</li>
+      <li><strong>Finishing touches</strong> that suit you: metals, glasses and hair shades, and makeup shades with women's reports.</li>
+    </ul>
+    <button class="btn hidden" id="buy" type="button" style="width:100%;margin-top:10px;"></button>
+    <p class="fine hidden" id="buy-note" style="margin-top:10px;">One payment, plus any sales tax. Not a subscription. It's made with AI from your photos, and it's yours to keep in your StoryLooks account. If your report can't be made or something's wrong with it, email us and we'll fix it or refund you. By buying you agree to our <a href="terms.html">Terms</a>. Payments are handled securely by Stripe.</p>
+    <p class="fine" id="premium-line">It's also included with <a id="premium" href="premium.html">StoryLooks Premium</a>.</p>
+  </div>
+
+  <div id="report" class="hidden"></div>
+
+  <p class="fine" style="margin-top:28px;">Back to <a id="back" href="./">your StoryLooks</a>. It's also in Settings on the website, and in the newest version of the iPhone app under Settings, Your colors.</p>
+  <footer class="foot"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a> · © 2026 Tysinc LLC (StoryLooks)</footer>
+</div>
+<script src="assets/app.js?v=20261219b"></script>
+<script>
+  // Opened from the app to buy one (c = a one-time code), or from an email or the website (t = their page token), which
+  // also shows the finished report.
+  const c = param('c'), t = param('t');
+  const who = c ? { c } : { t };
+  const msg = document.getElementById('msg'), pitch = document.getElementById('pitch'), box = document.getElementById('report');
+  if (t) document.getElementById('back').href = `week.html?t=${encodeURIComponent(t)}`;
+  document.getElementById('premium').href = `premium.html?${new URLSearchParams(who)}`;
+
+  const dot = (hex, small) => { const d = el('span', `dot${small ? ' sm' : ''}`); if (/^#[0-9a-f]{6}$/i.test(hex || '')) d.style.background = hex; return d; };
+  const swatches = (list) => { const w = el('div', 'swatches'); for (const s of list || []) { const d = el('div'); d.append(dot(s.hex), document.createTextNode(s.name)); w.append(d); } return w; };
+  const line = (dots, title, text) => {
+    const row = el('div', 'line'), words = el('div');
+    const p = el('p'); p.append(el('strong', '', title)); words.append(p, el('p', 'muted', text));
+    row.append(...dots, words);
+    return row;
+  };
+
+  function portrait(p) {
+    const card = el('div', 'card portrait');
+    const h = el('h3'); h.append(dot(p.color.hex, true), document.createTextNode(`You in ${p.color.name}`));
+    const shot = el('div', 'shot');
+    if (p.image) {
+      const img = el('img'); img.src = p.image; img.alt = `You in ${p.color.name} (AI-made picture)`;
+      shot.append(img, el('span', 'ai-tag', 'StoryLooks · AI'));
+    } else shot.append(el('div', 'pending', 'Being made…'));
+    card.append(h, shot);
+    if (p.piece) {
+      const row = el('div', 'item'), text = el('div', 'item-text'), actions = el('div', 'item-actions');
+      text.append(el('div', 'item-brand', p.piece.brand), el('div', 'item-name', p.piece.label), el('div', 'item-price', p.piece.name), el('div', 'item-price', p.piece.price));
+      const shop = el('a', 'btn small', 'Shop'); shop.href = p.piece.shop; shop.target = '_blank'; shop.rel = 'noopener';
+      actions.append(heartButton(t, null, -1, p.piece.hearted, p.piece.catalog_id), shop);
+      row.append(text, actions);
+      card.append(row);
+    }
+    return card;
+  }
+
+  function showReport(r) {
+    pitch.classList.add('hidden');
+    box.classList.remove('hidden');
+    box.replaceChildren(el('div', 'kicker', r.from ? `Your free Color Report, from ${r.from}'s code` : 'Your Color Report'), el('h1', '', r.season || 'Your colors'));
+    if (r.state !== 'ready') {
+      box.append(el('p', 'muted', r.needs_colors ? 'We find your colors from your photos first. If this takes more than a few minutes, add a photo of you in daylight on your settings page.'
+        : r.state === 'needs_photo' ? "The pictures didn't come out enough like you, so we didn't keep them. Add a clear photo of your face in daylight on your settings page and we'll make them again."
+        : "We're making it now. Pictures show up here one by one, usually within a few minutes."));
+      if ((r.needs_colors || r.state === 'needs_photo') && t) { const a = el('a', 'btn', 'Add a photo'); a.href = `manage.html?t=${encodeURIComponent(t)}`; box.append(a); }
+      for (const p of r.state === 'making' ? r.portraits || [] : []) box.append(portrait(p));
+      return;
+    }
+    const x = r.report, all = [...r.palette.best, ...r.palette.neutrals, ...r.palette.easy];
+    const hex = (name) => (all.find((s) => s.name === name) || {}).hex;
+    const h2 = (text) => box.append(el('h2', '', text));
+    box.append(el('p', '', x.intro));
+    for (const p of r.portraits) box.append(portrait(p));
+    box.append(el('p', 'fine', 'Pictures made with AI. Check the store for exact color and sizing. StoryLooks may earn a commission when you purchase, at no cost to you.'));
+    h2('Your best colors, and how to wear them');
+    for (const w of x.wear) box.append(line([dot(hex(w.name))], w.name, w.tip));
+    h2('Your best basics'); box.append(swatches(r.palette.neutrals));
+    h2('Outfits by color');
+    for (const p of x.pairings) box.append(line(p.colors.map((n) => dot(hex(n), true)), p.title, p.how));
+    h2('Finishing touches');
+    box.append(line([], 'Jewelry and buttons', x.metal_tip), line([], 'Glasses', x.glasses), el('p', '', 'Hair shades, if you ever color it'), swatches(x.hair));
+    if (x.makeup) { h2('Makeup shades'); for (const [k, name] of [['lips', 'Lips'], ['cheeks', 'Cheeks'], ['eyes', 'Eyes']]) box.append(el('p', '', name), swatches(x.makeup[k])); }
+    h2('Go easy on these near your face');
+    for (const s of x.swaps) box.append(line([dot(hex(s.skip), true), dot(hex(s.instead), true)], `${s.instead} instead of ${s.skip}`, s.tip));
+    box.append(el('p', 'fine', "Found by AI from your photos. Only you see this unless you share it, and it's deleted with your account."));
+  }
+
+  function showPitch(r, women) {
+    pitch.classList.remove('hidden');
+    document.getElementById('samples').replaceChildren(...[0, 1, 2].map((i) => { const img = el('img'); img.src = `assets/img/color-report/${women ? 'emma' : 'jake'}-${i}.jpg`; img.alt = 'Sample Color Report picture (AI-made model)'; return img; }));
+    const buy = document.getElementById('buy');
+    buy.classList.toggle('hidden', !r.can_buy);
+    document.getElementById('buy-note').classList.toggle('hidden', !r.can_buy);
+    if (r.can_buy) buy.textContent = `Get my report · ${r.price}`;
+    else if (r.needs_colors) showMessage(msg, 'We find your colors from your photos first, usually within a few minutes. Check back soon.', false);
+  }
+  document.getElementById('buy').addEventListener('click', async (ev) => {
+    ev.target.disabled = true;
+    const r = await postJSON('billing', { ...who, action: 'report' }).catch(() => ({ ok: false }));
+    if (r.ok && r.url) location.href = r.url;
+    else { showMessage(msg, r.message || 'Something went wrong. Please try again.', false); ev.target.disabled = false; }
+  });
+
+  async function load(tries = 0) {
+    const r = await (c ? postJSON('billing', { c, action: 'report_status' }) : postJSON('account', { t, action: 'color_report', opened: true })).catch(() => ({ ok: false }));
+    if (!r.ok) { showMessage(msg, r.message || 'This link has expired. Open it again from the app or your StoryLooks page.', false); return; }
+    const view = c ? r : r.report;
+    if (!view || view.state === 'off') { showMessage(msg, "The Color Report isn't available yet. Check back soon.", false); return; }
+    if (view.state === 'none') {
+      // Just back from paying: Stripe tells us within a few seconds.
+      if (param('done') && tries < 10) { showMessage(msg, 'Thanks! Starting your report…', true); setTimeout(() => load(tries + 1), 2000); return; }
+      showPitch(view, view.women);
+      return;
+    }
+    if (c) {
+      pitch.classList.add('hidden');
+      showMessage(msg, view.state === 'ready' ? 'Your Color Report is ready. Open it in the StoryLooks app: Settings, then Your colors.'
+        : "Thank you! We're making your Color Report now; it takes a few minutes. Head back to the StoryLooks app: it shows up on your Looks tab, and we'll tell you when it's ready.", true);
+      return;
+    }
+    msg.className = 'hidden';
+    showReport(view);
+    if (view.state === 'making' || (view.state === 'waiting' && !view.needs_colors)) if (tries < 60) setTimeout(() => load(tries + 1), 15000);
+  }
+  if (!c && !t) showMessage(msg, 'Open your Color Report from the StoryLooks app or your StoryLooks page.', false); else load();
+</script>
+</body>
+</html>

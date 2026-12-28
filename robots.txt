@@ -9,6 +9,7 @@ Disallow: /thanks.html
 Disallow: /results.html
 Disallow: /premium.html
 Disallow: /more-looks.html
+Disallow: /color-report.html
 Sitemap: https://storylooks.com/sitemap.xml
 Disallow: /partner.html
 Disallow: /partner-admin.html
