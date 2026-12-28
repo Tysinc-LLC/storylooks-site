@@ -71,6 +71,11 @@
       <div class="actions"><a class="btn" id="premium">See Premium</a><a class="btn hidden" id="packs">Get more looks</a></div>
     </div>
 
+    <div class="panel hidden" id="low">
+      <p id="low-text" style="margin-top:0;"></p>
+      <div class="actions"><a class="btn ghost" id="low-packs">Get more looks</a></div>
+    </div>
+
     <section id="made" class="hidden">
       <h2 style="margin-top:28px;">Your try-ons</h2>
       <div id="looks"></div>
@@ -233,15 +238,17 @@
     status = s;
     const c = s.custom || {}, left = c.left || 0;
     $('left').textContent = s.premium || c.extra ? `${s.premium ? `${c.included ?? left} of ${c.per_month} custom looks left this month` : `${left} custom looks left`}${s.premium && c.extra ? `, plus ${c.extra} extra` : ''}` : left > 1 ? `You have ${left} free try-ons.` : 'You have 1 free try-on.';
+    const packs = c.packs || [], offer = `${packs.map((p) => `${p.looks} for ${p.price}`).join(' or ')}. One payment, and they never expire.`;
     show('maker', left > 0); show('none-left', !left);
+    show('low', left > 0 && left <= 2 && packs.length); // same rule as the app
+    $('low-text').textContent = `Extra custom looks: ${offer}`;
     if (!left) {
       $('none-title').textContent = s.premium ? "That's all of this month's custom looks" : "You've used your free try-ons";
       $('none-text').textContent = s.premium ? 'More on the 1st.' : 'Premium includes 10 custom looks every month, plus 12 looks a week.';
       show('premium', !s.premium);
-      const packs = c.packs || [];
       show('packs', packs.length); show('pack-text', packs.length);
       $('packs').classList.toggle('ghost', !s.premium);
-      $('pack-text').textContent = `Or add extra looks: ${packs.map((p) => `${p.looks} for ${p.price}`).join(' or ')}. One payment, and they never expire.`;
+      $('pack-text').textContent = `${s.premium ? 'Add' : 'Or add'} extra looks: ${offer}`;
     }
     show('wanted', s.wanted && left > 0);
     if (s.wanted) $('wanted-piece').replaceChildren(pieceCard({ allowed: true, item: { store: s.wanted.brand, label: s.wanted.title, image: s.wanted.image } }));
@@ -350,7 +357,7 @@
     if (!s.ok) { showMessage(msg, s.message || 'Something went wrong. Please try again.', false); return; }
     remember('status', { ...s, wanted: undefined });
     $('premium').href = `premium.html?t=${encodeURIComponent(me.t)}`;
-    $('packs').href = `more-looks.html?t=${encodeURIComponent(me.t)}`;
+    $('packs').href = $('low-packs').href = `more-looks.html?t=${encodeURIComponent(me.t)}`;
     $('who').textContent = me.name ? `Signed in as ${me.name}.` : '';
     show('main', true);
     draw();
