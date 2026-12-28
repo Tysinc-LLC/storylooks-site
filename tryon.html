@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co" crossorigin>
 <link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co">
-<link rel="stylesheet" href="assets/style.css?v=20261223d">
+<link rel="stylesheet" href="assets/style.css?v=20261227">
 </head>
 <body>
 <div class="narrow">
@@ -81,7 +81,7 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=20261223d"></script>
+<script src="assets/app.js?v=20261227"></script>
 <script>
   // Same steps and wording as the app's Try it on (app/lib/screens/create.dart). Everything here needs the key from the
   // emailed code (webSignIn in app.js); the links in our emails don't open it.
@@ -101,10 +101,10 @@
   function pieceCard(r, onRemove) {
     const i = r.item || {}, box = el('div', 'try-piece'), row = el('div', 'item');
     row.style.borderTop = '0';
-    const src = i.image || (r.shot ? `data:image/jpeg;base64,${r.shot}` : '');
+    const src = i.similar ? '' : i.image || (r.shot ? `data:image/jpeg;base64,${r.shot}` : '');
     if (src) { const img = el('img', 'try-photo'); img.src = src; img.alt = ''; img.addEventListener('error', () => img.remove()); row.appendChild(img); }
     const text = el('div', 'item-text');
-    text.append(el('div', 'item-brand', i.store || ''), el('div', 'item-name', i.label || ''));
+    text.append(brandLine({ brand: i.store, similar: i.similar }), el('div', 'item-name', i.label || ''));
     if (i.title) text.appendChild(el('div', 'item-price', i.title));
     if (i.price) text.appendChild(el('div', 'item-price', `$${i.price}`));
     if (i.screenshot && r.allowed) text.appendChild(el('div', 'item-price', 'From your screenshot. No Shop button for this piece.'));
@@ -140,6 +140,12 @@
     out.replaceChildren();
     if (r) out.appendChild(pieceCard({ ...r, shot }));
     else out.appendChild(el('p', 'try-bad', text));
+    // The store said no to AI using its photos: offer a similar version made from words.
+    if (r && r.offer_similar) {
+      const b = el('button', 'btn', 'Make a similar version'); b.type = 'button';
+      b.addEventListener('click', () => run(r.check_id));
+      out.appendChild(b);
+    }
     // "Which one?" from a screenshot: a tap checks the same screenshot again for that piece.
     if (r && shot && (r.pieces || []).length > 1) {
       const row = el('div', 'pills');
@@ -161,16 +167,17 @@
   }
 
   let busy = false;
-  async function run() {
+  async function run(similarId) {
     if (busy) return;
     const url = $('link').value.trim(), note = $('note').value.trim() || undefined;
-    if (!url && !shot) { sayNo('Paste a link to the piece, or use a screenshot of it.'); return; }
+    if (typeof similarId !== 'string') similarId = null; // a plain click
+    if (!similarId && !url && !shot) { sayNo('Paste a link to the piece, or use a screenshot of it.'); return; }
     busy = true;
     const btn = $('check');
     btn.disabled = $('shot-btn').disabled = true;
     btn.textContent = 'Checking the piece…';
     $('refused').replaceChildren();
-    const r = await call('tryon_check', url ? { url, note } : { photo: shot, note });
+    const r = await call('tryon_check', similarId ? { accept_similar: similarId } : url ? { url, note } : { photo: shot, note });
     busy = false;
     btn.disabled = $('shot-btn').disabled = false;
     refused = null;

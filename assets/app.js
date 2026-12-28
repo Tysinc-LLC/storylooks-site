@@ -74,7 +74,8 @@ function webSignIn() {
 function forgetWebSignIn() { try { localStorage.removeItem('sl_web'); sessionStorage.clear(); } catch { /* ignore */ } }
 
 async function postJSON(path, body) {
-  const res = await fetch(fnUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  // similar: this page shows the Similar tag itself (older app versions get it in the piece's label).
+  const res = await fetch(fnUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ similar: true, ...body }) });
   return keepPictures(await res.json().catch(() => ({ ok: false, message: 'Something went wrong. Please try again.' })));
 }
 
@@ -232,6 +233,29 @@ function smallPhoto(url, width) {
   if (!/cdn\.shopify\.com/.test(url)) return url;
   try { const u = new URL(url); u.searchParams.set('width', String(width)); return u.toString(); } catch { return url; }
 }
+// "Similar" pieces: close to what's pictured, not the exact item (owner, 2026-12-27; same wording as the app and emails).
+const shopTitle = (products) => products.length && products.every((p) => p.similar) ? 'Pieces like these' : 'Shop this look';
+function shopNote(products) {
+  const n = products.filter((p) => p.similar).length;
+  if (!n) return 'Shown on you by AI. Check the store for exact color and sizing.';
+  return n === products.length ? "Shown on you by AI. These pieces are close to what's pictured, not the exact items. Check the store before you buy."
+    : "Shown on you by AI. Pieces marked Similar are close to what's pictured, not the exact item. Check the store for exact color and sizing.";
+}
+function brandLine(p) {
+  const line = el('div', 'item-brand', p.brand || '');
+  if (p.similar) line.append(el('span', 'similar-tag', ' · Similar'));
+  return line;
+}
+// A close-up of a similar piece from their own picture (there's no store photo): zooms into the picture where the piece is
+// (server: similar.ts cropOf). `tall` = height / width of the box.
+function pieceCrop(cls, crop, tall = 1) {
+  const box = el('span', cls), scale = Math.max(1, tall * 0.8) / crop.w; // picture width, in box widths
+  const at = (v, size, room) => Math.min(1, Math.max(0, (v * size - room / 2) / (size - room))) * 100;
+  box.style.backgroundImage = `url(${JSON.stringify(crop.image)})`;
+  box.style.backgroundSize = `${scale * 100}% auto`;
+  box.style.backgroundPosition = `${at(crop.x, scale, 1)}% ${at(crop.y, scale * 1.25, tall)}%`;
+  return box;
+}
 let shopBlocks = 0;
 function shopBlock(t, look) {
   const n = look.products.length;
@@ -242,15 +266,16 @@ function shopBlock(t, look) {
   strip.setAttribute('aria-expanded', 'false');
   strip.setAttribute('aria-controls', listId);
   const top = el('span', 'shop-strip-top');
-  top.append(el('span', 'shop-head', 'Shop this look'), el('span', 'shop-count', `${n} ${n === 1 ? 'piece' : 'pieces'}`),
+  top.append(el('span', 'shop-head', shopTitle(look.products)), el('span', 'shop-count', `${n} ${n === 1 ? 'piece' : 'pieces'}`),
     el('span', 'shop-chev', '›'));
   // Pieces without a picture are left out of the photo row (a picture that fails to load removes itself); with none
   // at all, the row names the pieces instead (owner, 2026-12-19: no empty tiles).
-  const withPhoto = look.products.filter((p) => p.image);
+  const withPhoto = look.products.filter((p) => p.image || p.crop);
   let thumbs;
   if (withPhoto.length) {
     thumbs = el('span', 'shop-thumbs');
     for (const p of withPhoto) {
+      if (p.crop) { thumbs.appendChild(pieceCrop('shop-thumb', p.crop)); continue; }
       const th = el('span', 'shop-thumb');
       const img = el('img'); img.src = smallPhoto(p.image, 200); img.alt = ''; img.loading = 'lazy';
       img.addEventListener('error', () => th.remove());
@@ -261,18 +286,22 @@ function shopBlock(t, look) {
     thumbs = el('span', 'shop-names', look.products.map((p) => p.label || p.name).filter(Boolean).join(' · '));
   }
   strip.append(top, thumbs);
+  // A similar piece we have no close-up of is named under the photos.
+  const similar = look.products.filter((p) => p.similar && !p.crop);
+  if (withPhoto.length && similar.length) strip.append(el('span', 'shop-names', `Similar: ${similar.map((p) => p.label || p.name).join(' · ')}`));
   const list = el('div', 'shop-list hidden');
   list.id = listId;
-  list.appendChild(el('div', 'shop-note', 'Shown on you by AI. Check the store for exact color and sizing.'));
+  list.appendChild(el('div', 'shop-note', shopNote(look.products)));
   for (const p of look.products) {
     const row = el('div', 'item');
-    if (p.image) {
+    if (p.crop) row.appendChild(pieceCrop('item-photo', p.crop));
+    else if (p.image) {
       const img = el('img', 'item-photo'); img.src = smallPhoto(p.image, 200); img.alt = ''; img.loading = 'lazy';
       img.addEventListener('error', () => img.remove());
       row.appendChild(img);
     }
     const text = el('div', 'item-text');
-    text.append(el('div', 'item-brand', p.brand), el('div', 'item-name', p.label || p.name));
+    text.append(brandLine(p), el('div', 'item-name', p.label || p.name));
     if (p.label) text.appendChild(el('div', 'item-price', p.name));
     text.appendChild(el('div', 'item-price', p.price));
     const actions = el('div', 'item-actions');

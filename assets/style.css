@@ -179,6 +179,9 @@ body { overflow-wrap: break-word; }
 .item .item-text { flex: 1 1 140px; }
 .item-text { flex: 1; min-width: 0; }
 .item-brand { font-size: 0.6875rem; letter-spacing: 1.2px; text-transform: uppercase; color: var(--soft); }
+.similar-tag { font-size: 0.75rem; letter-spacing: 0; text-transform: none; white-space: pre; }
+.shop-thumb, .item-photo, .fav-crop { background-repeat: no-repeat; }
+.fav-crop { width: 64px; height: 80px; border-radius: 8px; flex: none; }
 .item-name { font-size: 0.9375rem; line-height: 1.35; }
 .item-price { font-size: 0.8125rem; color: var(--soft); }
 .heart { border: 0; background: none; font-size: 1.5rem; line-height: 1; color: var(--soft); cursor: pointer; padding: 6px; }

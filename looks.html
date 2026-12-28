@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co" crossorigin>
 <link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co">
-<link rel="stylesheet" href="assets/style.css?v=20261223d">
+<link rel="stylesheet" href="assets/style.css?v=20261227">
 </head>
 <body>
 <div class="narrow">
@@ -40,7 +40,7 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=20261223d"></script>
+<script src="assets/app.js?v=20261227"></script>
 <script>
   const t = param('t');
   const msg = document.getElementById('msg');
@@ -136,9 +136,10 @@
       const row = el('div', 'fav');
       row.dataset.kind = item.kind || 'other';
       row.dataset.sale = item.was && !item.sold_out ? '1' : '';
-      if (item.image) { const img = el('img'); img.src = item.image; img.alt = ''; img.loading = 'lazy'; row.appendChild(img); }
+      if (item.crop) row.appendChild(pieceCrop('fav-crop', item.crop, 1.25));
+      else if (item.image) { const img = el('img'); img.src = item.image; img.alt = ''; img.loading = 'lazy'; row.appendChild(img); }
       const text = el('div', 'item-text');
-      text.append(el('div', 'item-brand', item.brand), el('div', 'item-name', item.label || item.name));
+      text.append(brandLine(item), el('div', 'item-name', item.label || item.name));
       if (item.label) text.appendChild(el('div', 'item-price', item.name));
       // Today's price, with the price when they hearted it crossed out if it dropped. Sold out if gone.
       if (item.sold_out) text.appendChild(el('div', 'item-price sale', 'Sold out'));

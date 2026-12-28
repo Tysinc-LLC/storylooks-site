@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=20261219b">
+<link rel="stylesheet" href="assets/style.css?v=20261227">
 <title>Shop my looks · StoryLooks</title>
 <meta name="robots" content="noindex">
 <style>
@@ -41,7 +41,7 @@
     <p class="fine">Every StoryLooks picture is made by AI from the person's own photos. Products are shown for styling; check the store for exact color and sizing. StoryLooks is not affiliated with these stores. <a href="privacy.html">Privacy</a> · <a href="contact.html">Report a problem</a></p>
   </div>
 </div>
-<script src="assets/app.js?v=20261219b"></script>
+<script src="assets/app.js?v=20261227"></script>
 <script>
   const msg = document.getElementById('msg');
   const code = (param('c') || '').trim();
@@ -77,16 +77,18 @@
       }
       card.appendChild(el('h3', '', look.title));
       if (look.story) card.appendChild(el('p', 'story', look.story));
-      card.appendChild(el('div', 'shop-head', 'Shop this look'));
+      card.appendChild(el('div', 'shop-head', shopTitle(look.products)));
+      if (look.products.some((p) => p.similar)) card.appendChild(el('div', 'shop-note', shopNote(look.products).replace('Shown on you', 'Shown')));
       for (const p of look.products) {
         const row = el('div', 'item');
-        if (p.image) {
+        if (p.crop) row.appendChild(pieceCrop('item-photo', p.crop));
+        else if (p.image) {
           const img = el('img', 'item-photo'); img.src = smallPhoto(p.image, 200); img.alt = ''; img.loading = 'lazy';
           img.addEventListener('error', () => img.remove());
           row.appendChild(img);
         }
         const text = el('div', 'item-text');
-        text.append(el('div', 'item-brand', p.brand || ''), el('div', 'item-name', p.label || p.name || ''));
+        text.append(brandLine(p), el('div', 'item-name', p.label || p.name || ''));
         if (p.price) text.appendChild(el('div', 'item-price', p.price));
         const actions = el('div', 'item-actions');
         if (p.catalog_id) { const see = el('a', 'btn small ghost see-it', 'See it on you'); see.href = join(p.catalog_id); actions.appendChild(see); }
