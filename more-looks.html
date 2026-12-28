@@ -21,8 +21,9 @@
   <div class="loading" id="loading" role="status"><div class="spinner"></div>Loading…</div>
 
   <div id="main" class="hidden">
-    <h1 style="margin:8px 0 10px;">Extra custom looks</h1>
+    <h1 id="title" style="margin:8px 0 10px;">Extra custom looks</h1>
     <p id="have"></p>
+    <p id="use" class="hidden"><a class="btn" href="tryon.html">Try something on</a></p>
     <div id="sale" class="hidden">
       <p class="muted">Use them for anything you'd make with a custom look: Try it on, a request, a theme, a vacation, a remix or a couple picture. Each picture uses one.</p>
       <div class="packs" id="packs"></div>
@@ -63,7 +64,11 @@
     if (r.included) parts.push(r.premium ? `${r.included} of this month's custom looks` : `${r.included} free custom look${r.included === 1 ? '' : 's'}`);
     if (r.extra) parts.push(`${r.extra} extra look${r.extra === 1 ? '' : 's'}`);
     $('have').textContent = parts.length ? `You have ${parts.join(' and ')} left.` : "You've used all of your custom looks.";
-    $('sale').classList.toggle('hidden', !r.packs.length);
+    // Just bought: say so and stop selling (owner's test, 2026-12-28).
+    const done = !!(paid && r.bought);
+    if (done) $('title').textContent = "You're all set";
+    $('use').classList.toggle('hidden', !done || !!c);
+    $('sale').classList.toggle('hidden', !r.packs.length || !!paid);
     if (!r.packs.length && !paid) showMessage(msg, "Extra custom looks aren't for sale yet. Check back soon.", false);
     $('compare').classList.toggle('hidden', r.premium);
     $('packs').replaceChildren(...r.packs.map((p) => {
@@ -84,7 +89,7 @@
     if (paid && !r.bought && tries < 10) { showMessage(msg, 'Thanks! Adding your looks…', true); setTimeout(() => load(tries + 1), 2000); return; }
     $('loading').classList.add('hidden');
     if (paid) showMessage(msg, !r.bought ? "Thanks! Your payment is still being confirmed. Your looks will show up in a few minutes."
-      : `${r.bought} extra looks added. ${c ? 'Head back to the StoryLooks app to use them: tap "◀ StoryLooks" in the top-left corner, or just open the app.' : 'They\'re ready to use.'}`, true);
+      : `${r.bought} extra looks added. ${c ? 'Open the StoryLooks app to use them.' : 'They\'re ready to use.'}`, true);
     show(r);
   }
   if (!c && !t) { $('loading').classList.add('hidden'); showMessage(msg, 'Open this page from Try it on in the StoryLooks app or website.', false); } else load();
