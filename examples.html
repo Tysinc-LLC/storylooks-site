@@ -14,7 +14,7 @@
   .ex-items { list-style: none; padding: 0; margin: 6px 0 0; }
   .ex-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
   .ex-label { font-weight: 600; }
-  @media (max-width: 720px) { .ex-look { grid-template-columns: 1fr; gap: 14px; } }
+  @media (max-width: 720px) { .ex-look { grid-template-columns: minmax(0, 1fr); gap: 14px; } .ex-body { overflow-wrap: break-word; } .ex-item > span { min-width: 0; } }
 </style>
 </head>
 <body>
@@ -107,22 +107,6 @@
         <li class="ex-item"><span><span class="ex-label">Olive quilted bomber jacket</span><br><span class="fine">Marine Layer · $98</span></span><a class="btn small ghost" href="https://marinelayer.com/products/marina-quilted-bomber" target="_blank" rel="noopener">Shop</a></li>
         <li class="ex-item"><span><span class="ex-label">Medium-wash wide-leg jeans</span><br><span class="fine">Everlane · $108</span></span><a class="btn small ghost" href="https://everlane.com/products/womens-lightweight-loose-wide-leg-jean-medium-indigo" target="_blank" rel="noopener">Shop</a></li>
         <li class="ex-item"><span><span class="ex-label">Tan suede sneakers</span><br><span class="fine">Everlane · $99</span></span><a class="btn small ghost" href="https://everlane.com/products/womens-ballet-sneaker-farro-suede" target="_blank" rel="noopener">Shop</a></li>
-        </ul>
-      </div>
-    </article>
-    <article class="ex-look">
-      <div class="ex-photo"><img src="assets/img/examples/cider.jpg" alt="AI-made model wearing the Downtown Cider &amp; Layers outfit" loading="lazy" width="928" height="1152"><span class="ai-tag">StoryLooks · AI</span></div>
-      <div class="ex-body">
-        <div class="kicker">An evening out downtown</div>
-        <h2 style="margin:6px 0 8px;">Downtown Cider &amp; Layers</h2>
-        <p class="muted" style="font-style:italic;">Pair the cream knit sweater with olive utility straight-leg pants for a grounded, comfortable evening outfit. Throw the camel cape coat over your shoulders when heading back out into the chilly night air.</p>
-        <div class="shop-head">Shop this look</div>
-        <p class="shop-note">Shown on our model by AI. Check the store for exact color and sizing.</p>
-        <ul class="ex-items">
-        <li class="ex-item"><span><span class="ex-label">Cream knit sweater</span><br><span class="fine">Petal &amp; Pup · $89</span></span><a class="btn small ghost" href="https://petalandpup.com/products/chadley-quarter-button-sweater-cream" target="_blank" rel="noopener">Shop</a></li>
-        <li class="ex-item"><span><span class="ex-label">Camel wool cape coat</span><br><span class="fine">Marine Layer · $205</span></span><a class="btn small ghost" href="https://marinelayer.com/products/colette-wool-drape-coat" target="_blank" rel="noopener">Shop</a></li>
-        <li class="ex-item"><span><span class="ex-label">Olive straight-leg pants</span><br><span class="fine">Everlane · $69</span></span><a class="btn small ghost" href="https://everlane.com/products/womens-twill-utility-straight-leg-pant-olive-night" target="_blank" rel="noopener">Shop</a></li>
-        <li class="ex-item"><span><span class="ex-label">Brown suede chelsea boots</span><br><span class="fine">Thursday Boot Co. · $160</span></span><a class="btn small ghost" href="https://thursdayboots.com/products/womens-duchess-chelsea-boot-dark-brown-suede" target="_blank" rel="noopener">Shop</a></li>
         </ul>
       </div>
     </article>
