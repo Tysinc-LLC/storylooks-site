@@ -107,7 +107,7 @@
     const h2 = (text) => box.append(el('h2', '', text));
     box.append(el('p', '', x.intro));
     for (const p of r.portraits) box.append(portrait(p));
-    box.append(el('p', 'fine', 'Pictures made with AI. Check the store for exact color and sizing. StoryLooks may earn a commission when you purchase, at no cost to you.'));
+    box.append(el('p', 'fine', r.plain ? 'Pictures made with AI, in plain clothes with no store pieces, so you can post them.' : 'Pictures made with AI. Check the store for exact color and sizing. StoryLooks may earn a commission when you purchase, at no cost to you.'));
     h2('Your best colors, and how to wear them');
     for (const w of x.wear) box.append(line([dot(hex(w.name))], w.name, w.tip));
     h2('Your best basics'); box.append(swatches(r.palette.neutrals));
