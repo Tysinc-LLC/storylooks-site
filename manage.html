@@ -414,7 +414,7 @@
         showMessage(msg, 'Checking your photo…', true); scrollTo(0, 0);
         const g = new FormData(); g.append('role', role); g.append('photo', small);
         const graded = await postForm('photo-grade', g).catch(() => ({}));
-        if (graded.ok && graded.retake && !confirm(`This photo could be clearer: ${graded.tip || 'a clearer, brighter photo will make your looks more like you.'}\n\nUse it anyway?`)) {
+        if (graded.ok && graded.retake && !confirm(`${graded.tip || 'A clearer, brighter photo will make your looks more like you.'}\n\nWith this photo, your looks may not look much like you. Tap Cancel to pick another, or OK to use it anyway.`)) {
           showMessage(msg, 'No change. Pick another photo whenever you like.', true); input.value = ''; return;
         }
         showMessage(msg, 'Uploading…', true);

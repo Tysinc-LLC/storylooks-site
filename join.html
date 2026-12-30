@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co" crossorigin>
 <link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co">
-<link rel="stylesheet" href="assets/style.css?v=20261226">
+<link rel="stylesheet" href="assets/style.css?v=20261230">
 </head>
 <body>
 <div class="narrow">
@@ -129,7 +129,9 @@
       <p class="fine">As you add each photo, our AI checks it right away and tells you if a clearer one would help. By adding a photo, you agree to that check; your photos aren't saved unless you finish signing up.</p>
       <!-- Good and bad examples (owner, 2026-11-25), all of our fictional demo model Jake. -->
       <div class="tip-strip" aria-label="Photo examples">
-        <figure><img data-tip="good.jpg" src="assets/img/photo-tips/good.jpg" alt="A clear, well-lit face photo"><figcaption class="ok">✓ Like this</figcaption></figure>
+        <figure><img data-tip="good.jpg" src="assets/img/photo-tips/good.jpg" alt="A clear, well-lit face photo"><figcaption class="ok">✓ Face like this</figcaption></figure>
+        <figure><img data-tip="good-body.jpg" src="assets/img/photo-tips/good-body.jpg" alt="A clear full-body photo, head to feet, facing the camera"><figcaption class="ok">✓ Full body like this</figcaption></figure>
+        <figure><img data-tip="bad-phone.jpg" src="assets/img/photo-tips/bad-phone.jpg" alt="A mirror photo with the phone covering the face"><figcaption>✗ Phone covering your face</figcaption></figure>
         <figure><img data-tip="bad-sunglasses.jpg" src="assets/img/photo-tips/bad-sunglasses.jpg" alt="Face hidden by sunglasses and a cap"><figcaption>✗ Sunglasses or hat</figcaption></figure>
         <figure><img data-tip="bad-dark.jpg" src="assets/img/photo-tips/bad-dark.jpg" alt="A dark, backlit photo"><figcaption>✗ Too dark</figcaption></figure>
         <figure><img data-tip="bad-group.jpg" src="assets/img/photo-tips/bad-group.jpg" alt="A posed photo with friends"><figcaption>✗ Other people in it</figcaption></figure>
@@ -149,6 +151,7 @@
       <p class="hint grade" id="face-grade"></p>
       <span class="label">Full body, standing, facing the camera</span>
       <p class="hint">A recent one from your phone is great if it's just you, head to feet. Taking a new one? Have someone else take it with the back camera, 4-6 feet away, in daylight. Wear something that shows your build, like jeans and a fitted shirt or sweater, so the AI gets your shape right. Stand naturally with your arms relaxed.</p>
+      <p class="hint"><strong>By yourself?</strong> Prop your phone on a shelf about chest high, set the 10-second timer, and step back until your feet show. Skip the mirror: the phone usually ends up covering your face.</p>
       <!-- Owner, 2026-12-09: the photo people (women especially) hesitate over most. Wording matches the privacy policy. -->
       <p class="hint" style="color:var(--good);">🔒 This photo just helps the AI get your proportions right. It's private: never posted or shared, and you can delete it anytime.</p>
       <label class="drop" id="body"><input type="file" accept="image/*"><span class="drop-text">Tap to add a full-body photo</span></label>
@@ -211,8 +214,9 @@
   if (ref && !codeBox.value) { codeBox.value = ref.code; checkCode(); }
   codeBox.addEventListener('change', checkCode);
   // Instant photo check (photo-grade): a score and tip the moment a photo is picked. The face photo, full-body photo and
-  // selfie must pass (or they tap "Use anyway").
-  const grades = {};
+  // selfie must pass. "Use it anyway" only shows after a second photo also has a problem (owner, 2026-12-30: these photos
+  // are the most important step), with a plain warning; it stays because the check can be wrong now and then.
+  const grades = {}, tries = {};
   async function grade(key, role, files) {
     const out = document.getElementById(`${key}-grade`);
     const f = files()[0];
@@ -228,8 +232,11 @@
     out.style.color = r.retake ? 'var(--bad)' : 'var(--soft)';
     out.appendChild(document.createTextNode((r.tip || 'A clearer, brighter photo will make your looks more like you.') + ' '));
     if (r.retake) {
-      const use = document.createElement('a'); use.href = '#'; use.textContent = 'Use anyway';
-      use.addEventListener('click', (ev) => { ev.preventDefault(); grades[key].useAnyway = true; out.textContent = "OK, we'll use it. You can add better photos anytime."; out.style.color = 'var(--soft)'; });
+      tries[key] = (tries[key] || 0) + 1;
+      if (tries[key] < 2) { out.appendChild(document.createTextNode('Tap the photo box to pick another.')); return; }
+      out.appendChild(document.createTextNode('With this one, your looks may not look much like you. '));
+      const use = document.createElement('a'); use.href = '#'; use.textContent = 'Use it anyway';
+      use.addEventListener('click', (ev) => { ev.preventDefault(); grades[key].useAnyway = true; out.textContent = "OK, we'll use it. Add a better one anytime under your photos: it makes the biggest difference."; out.style.color = 'var(--soft)'; });
       out.appendChild(use);
     }
   }
@@ -376,7 +383,7 @@
       if (!body().length) return 'Please add a full-body photo.';
       if (!face2().length) return 'Please take a quick selfie.';
       for (const [k, what] of [['face', 'face photo'], ['body', 'full-body photo'], ['face2', 'selfie']]) {
-        if (grades[k]?.retake && !grades[k].useAnyway) return `Your ${what} isn't quite clear enough yet. Try another, or tap "Use anyway".`;
+        if (grades[k]?.retake && !grades[k].useAnyway) return `Your ${what} needs another try. ${grades[k].tip || ''}${tries[k] > 1 ? ' Or tap "Use it anyway" under it.' : ''}`;
       }
       if (form.has_pet.value === 'yes') for (const p of petRows) {
         if (!p.files().length) return `Please add at least one photo of ${p.name()}.`;

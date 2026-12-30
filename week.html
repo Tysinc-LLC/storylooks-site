@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co" crossorigin>
 <link rel="preconnect" href="https://bppaqhrssszivsecrlse.supabase.co">
-<link rel="stylesheet" href="assets/style.css?v=20261227">
+<link rel="stylesheet" href="assets/style.css?v=20261230">
 </head>
 <body>
 <div class="narrow">
@@ -19,6 +19,7 @@
     <p class="muted hidden" id="intro">Tap Shop this look to see the pieces, and tell us how we did. Answer whatever you like.</p>
     <p class="next-drop hidden" id="next-drop"></p>
 
+    <div class="note hidden" id="photo-card" style="margin:14px 0 6px;"></div>
     <div class="loading" id="loading" role="status"><div class="spinner"></div>Getting your looks…</div>
     <div id="looks"></div>
     <p class="fine" style="margin:6px 0 0;">Products are shown for styling, and StoryLooks may earn a commission when you purchase through these links, at no cost to you. Brands shown aren't affiliated with or endorsing StoryLooks unless we say so.</p>
@@ -77,10 +78,20 @@
     document.getElementById('week-of').textContent = (looks.length && r.issue && r.issue.label) || '';
     document.getElementById('intro').classList.toggle('hidden', !looks.length);
     document.getElementById('get-app').classList.toggle('hidden', Boolean(r.has_app));
+    showPhotoCard(r.photo_card);
     showLooks(looks);
   }
+  // A weak face or full-body photo: stays here until they replace it (owner, 2026-12-30).
+  function showPhotoCard(card) {
+    const box = document.getElementById('photo-card');
+    box.classList.toggle('hidden', !card);
+    if (!card) return;
+    const go = el('a', 'btn', card.button);
+    go.href = `manage.html?t=${encodeURIComponent(t)}#photos`;
+    box.replaceChildren(el('h3', '', card.title), el('p', '', card.text), go);
+  }
   // "Opened" turns on as soon as a look is shown; that alone shouldn't redraw the page.
-  const sameTop = (r) => JSON.stringify([r.name, r.has_app, r.ask_week, r.ask_title, r.issue && [r.issue.label, r.issue.left_out], (r.looks || []).map((l) => ({ ...l, opened: 0 }))]);
+  const sameTop = (r) => JSON.stringify([r.name, r.photo_card, r.has_app, r.ask_week, r.ask_title, r.issue && [r.issue.label, r.issue.left_out], (r.looks || []).map((l) => ({ ...l, opened: 0 }))]);
 
   const dayOf = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/Chicago' });
   const dayTime = (iso) => `${dayOf(iso)} at ${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: 'America/Chicago' }).replace(' AM', ' a.m.').replace(' PM', ' p.m.')} Central`;
@@ -143,7 +154,7 @@
   }
 
   // A few quick questions this person hasn't answered yet (some allow more than one pick).
-  postFast(`week${param('i') || ''}`, t, 'account', { t, action: 'info', i: param('i') }, (r) => { if (r.ok) showTop(r); }, sameTop).then((r) => {
+  postFast(`week${param('i') || ''}`, t, 'account', { t, action: 'info', i: param('i'), photo_card: true }, (r) => { if (r.ok) showTop(r); }, sameTop).then((r) => {
     document.getElementById('loading').classList.add('hidden');
     if (!r.ok) { showMessage(msg, r.message || 'This link is missing something. Use the link in your latest StoryLooks email.', false); return; }
     const looks = r.looks || [];
