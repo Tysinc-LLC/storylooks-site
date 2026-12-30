@@ -46,6 +46,10 @@
     <div id="brand-msg" class="hidden" role="status"></div>
     <div id="brand-removed"></div>
   </div>
+  <h2>Brand sign-ups</h2>
+  <p class="fine">From the form on the brands page. Approving sends them a welcome email. It doesn't add their clothes by itself: tell Claude, who sets up their pieces.</p>
+  <div id="signup-msg" class="hidden" role="status"></div>
+  <div id="signups"></div>
   <h2>Partners and press codes</h2>
   <div id="list"></div>
 </div>
@@ -182,7 +186,39 @@
   $('brand-check').onclick = checkBrand('brand-check');
   $('brand-similar').onclick = checkBrand('brand-similar', 'similar');
   $('brand-links').onclick = checkBrand('brand-links', 'links');
+  async function loadSignups() {
+    const r = await postJSON('partner', { action: 'admin_brand_signups', key }), box = $('signups');
+    if (!r.ok) return;
+    box.innerHTML = '';
+    if (!r.signups.length) box.appendChild(el('p', 'muted', 'No brands have signed up yet.'));
+    for (const b of r.signups) {
+      const card = el('div', 'card'); card.style.margin = '12px 0';
+      card.appendChild(el('h3', '', `${b.business} · ${b.status}`));
+      card.appendChild(el('p', 'fine', `${b.website} · ${b.contact}${b.role ? ', ' + b.role : ''} · ${b.email} · signed up ${when(b.created_at)}`));
+      card.appendChild(el('p', '', `${b.confirmed_at ? '✓ Email confirmed' : '✗ Email not confirmed yet'} · ${b.same_domain ? '✓ Email matches their website' : "✗ Email doesn't match their website: check it's really them"}`));
+      const yes = (v) => v ? '✓' : '✗';
+      card.appendChild(el('p', '', `${yes(b.allow_photos)} photos · ${yes(b.allow_ai)} AI pictures · ${yes(b.allow_logo)} logos · ${yes(b.allow_social)} social posts · ${yes(b.invite_customers)} wants to invite customers`));
+      const facts = [b.kind === 'store' ? 'Carries several brands: only its own label is covered, plus brands it names' : 'Sells its own brand', b.our_store ? 'already one of our stores' : 'not one of our stores yet',
+        b.removed ? 'on your Removed list (bring it back above)' : '', b.similar ? 'on your Similar list' : ''].filter(Boolean);
+      card.appendChild(el('p', 'fine', facts.join(' · ')));
+      for (const [k, v] of [['Which pieces', b.scope], ['Shop links', b.link_note], ['Note', b.notes]]) if (v) card.appendChild(el('p', '', `${k}: ${v}`));
+      card.appendChild(el('p', 'fine', `Agreed to the ${b.agreement} brand agreement on ${new Date(b.agreed_at).toLocaleString()}`));
+      if (b.status === 'new') {
+        const set = (status) => async (ev) => {
+          if (status === 'approved' && !confirm(`Approve ${b.business} and send the welcome email to ${b.email}?`)) return;
+          ev.target.disabled = true;
+          const x = await postJSON('partner', { action: 'admin_brand_signup_set', key, id: b.id, status });
+          showMessage($('signup-msg'), x.message || 'Something went wrong.', x.ok); loadSignups();
+        };
+        const ok = el('button', 'btn small', 'Approve'), no = el('button', 'btn small ghost', 'Decline');
+        ok.type = no.type = 'button'; ok.disabled = !b.confirmed_at; ok.onclick = set('approved'); no.onclick = set('declined');
+        card.append(ok, ' ', no);
+      }
+      box.appendChild(card);
+    }
+  }
   load();
+  loadSignups();
   loadTrials();
   loadBrands();
 </script>

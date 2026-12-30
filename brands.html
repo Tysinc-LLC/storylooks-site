@@ -9,20 +9,28 @@
 <meta property="og:description" content="Your clothes, on your customers. Every piece links straight to your product page.">
 <meta property="og:image" content="https://storylooks.com/assets/img/night-out.jpg">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=20261227">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <a class="wordmark" href="./">STORYLOOKS</a>
-    <a class="btn small" href="mailto:tyson@storylooks.com?subject=StoryLooks">Get in touch</a>
+    <a class="btn small" href="#signup">Sign up</a>
   </header>
+
+  <div id="confirm" class="panel center hidden">
+    <h2>One last step</h2>
+    <p>Tap the button to confirm your brand's sign-up.</p>
+    <button class="btn" id="confirm-btn" type="button">Confirm my sign-up</button>
+    <div id="confirm-msg" class="hidden" role="status"></div>
+  </div>
 
   <section class="hero">
     <div class="kicker">For brands</div>
     <h1>Your clothes, on your customers.</h1>
     <p class="lead">StoryLooks shows people AI-made pictures of <em>themselves</em> in outfits from brands like yours, set in scenes from their own week: their town, their weather, their plans. Every piece links straight to your product page.</p>
-    <a class="btn" href="mailto:tyson@storylooks.com?subject=StoryLooks">Get in touch</a>
+    <a class="btn" href="#signup">Sign up your brand, free</a>
+    <p class="fine" style="margin-top:12px;">Questions first? <a href="mailto:tyson@storylooks.com?subject=StoryLooks">Email Tyson</a>.</p>
   </section>
 
   <section class="gallery" aria-label="Sample StoryLooks">
@@ -77,7 +85,7 @@
       <ul class="muted" style="margin:10px 0 0; padding-left:20px; line-height:1.6;">
         <li><strong>Your name on it.</strong> Every piece is listed with your brand name, the price and a link to that product on your site.</li>
         <li><strong>Your say.</strong> If there's anything you'd like left out, or you'd rather not be in StoryLooks, tell us and we'll take your photos down the same day.</li>
-        <li><strong>Care with your photos.</strong> We won't use them in ads or to train AI, and we screen our pictures for anything inappropriate.</li>
+        <li><strong>Care with your photos.</strong> We won't use them in paid ads or to train AI, or in social posts unless you say we can, and we screen our pictures for anything inappropriate.</li>
         <li><strong>Private by default.</strong> Members' pictures stay private unless they choose to share them.</li>
         <li><strong>No coupons or discounting.</strong> We link to your product page at your price.</li>
       </ul>
@@ -105,6 +113,47 @@
     </div>
   </section>
 
+  <section class="section narrow" id="signup" style="padding-top:0;">
+    <div class="center">
+      <h2>Sign up your brand</h2>
+      <p class="lead" style="font-size:1.0625rem;">It's free and takes about 2 minutes. You choose what we may do, and you can stop anytime.</p>
+    </div>
+    <form id="brand-form" class="panel">
+      <label for="b-business">Business name</label><input id="b-business" name="business" type="text" maxlength="100" required autocomplete="organization">
+      <label for="b-website">Store website</label><input id="b-website" name="website" type="text" inputmode="url" maxlength="200" required placeholder="yourbrand.com" autocapitalize="none" spellcheck="false">
+      <label for="b-contact">Your name</label><input id="b-contact" name="contact" type="text" maxlength="80" required autocomplete="name">
+      <label for="b-role">Your role <span class="muted">(optional)</span></label><input id="b-role" name="role" type="text" maxlength="80" placeholder="Owner, marketing..." autocomplete="organization-title">
+      <label for="b-email">Work email</label><input id="b-email" name="email" type="email" maxlength="120" required autocomplete="email" aria-describedby="b-email-note">
+      <p class="fine" id="b-email-note" style="margin:6px 0 0;">An address at your store's website helps us know it's really you. We'll send an email to confirm.</p>
+
+      <div role="radiogroup" aria-labelledby="b-kind">
+        <div class="label" id="b-kind">You sell</div>
+        <label class="check"><input type="radio" name="kind" value="brand" checked> <span>Our own brand</span></label>
+        <label class="check"><input type="radio" name="kind" value="store"> <span>Several brands, like a boutique</span></label>
+      </div>
+      <div class="note hidden" id="store-note">Please sign up for your own label, plus any brands that have told you this is okay. The other brands you carry need to say yes themselves. List what we can use below.</div>
+
+      <div role="group" aria-labelledby="b-allow">
+        <div class="label" id="b-allow">StoryLooks may</div>
+        <label class="check"><input type="checkbox" name="allow_photos"> <span>Show our product photos in the app, emails and website, with links to our store</span></label>
+        <label class="check"><input type="checkbox" name="allow_ai"> <span>Use those photos to make AI pictures of members and AI-made models in our pieces</span></label>
+        <label class="check"><input type="checkbox" name="allow_logo"> <span>Show the logo or lettering on our pieces in those pictures <span class="muted">(otherwise we leave it off)</span></span></label>
+        <label class="check"><input type="checkbox" name="allow_social"> <span>Feature our pieces in social posts by StoryLooks and its creators</span></label>
+      </div>
+
+      <label for="b-scope">Which pieces? <span class="muted">(optional)</span></label><textarea id="b-scope" name="scope" maxlength="500" placeholder="Everything, only certain collections, or anything to leave out"></textarea>
+      <label for="b-link">Affiliate or tracking link for Shop buttons <span class="muted">(optional)</span></label><input id="b-link" name="link_note" type="text" maxlength="300" autocapitalize="none" spellcheck="false">
+      <label class="check"><input type="checkbox" name="invite_customers"> <span>We'd like to hear about inviting our customers</span></label>
+      <label for="b-notes">Anything else? <span class="muted">(optional)</span></label><textarea id="b-notes" name="notes" maxlength="1000"></textarea>
+      <input class="hp" name="fax" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <label class="check" style="margin-top:20px;"><input type="checkbox" name="agree" required> <span>I'm allowed to agree for this business. We own the photos and designs we're sharing, or have permission to share them this way. I agree to the <a href="brand-terms.html" target="_blank" rel="noopener">brand agreement</a>.</span></label>
+      <button class="btn" type="submit" style="width:100%;margin-top:14px;">Sign up</button>
+      <div id="brand-msg" class="hidden" role="status"></div>
+      <p class="fine">How we handle your details: <a href="privacy.html">Privacy policy</a>.</p>
+    </form>
+  </section>
+
   <section class="section center" style="padding-top:0;">
     <h2>Let's talk.</h2>
     <p class="lead" style="font-size:1.0625rem;">Questions, or something you'd like us to change? Tyson, the founder, will write back.</p>
@@ -112,10 +161,36 @@
   </section>
 
   <footer class="foot">
-    <a href="./">StoryLooks home</a> · <a href="about.html">About</a> · <a href="examples.html">Example looks</a> · <a href="affiliates.html">For affiliate networks</a> · <a href="contact.html">Contact</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="help.html">Help</a> · <a href="mailto:hello@storylooks.com">hello@storylooks.com</a>
+    <a href="./">StoryLooks home</a> · <a href="about.html">About</a> · <a href="examples.html">Example looks</a> · <a href="affiliates.html">For affiliate networks</a> · <a href="brand-terms.html">Brand agreement</a> · <a href="contact.html">Contact</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="help.html">Help</a> · <a href="mailto:hello@storylooks.com">hello@storylooks.com</a>
     <div style="margin-top:6px;">© 2026 StoryLooks · 136 S Dubuque Street, Iowa City, IA 52240</div>
   </footer>
 </div>
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=20261227"></script>
+<script>
+  const bf = document.getElementById('brand-form'), bm = document.getElementById('brand-msg');
+  bf.addEventListener('change', () => { document.getElementById('store-note').classList.toggle('hidden', bf.elements.kind.value !== 'store'); });
+  bf.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const b = bf.querySelector('button'), data = Object.fromEntries(new FormData(bf));
+    for (const x of bf.querySelectorAll('input[type=checkbox]')) data[x.name] = x.checked;
+    b.disabled = true; b.textContent = 'Sending…';
+    const r = await postJSON('partner', { action: 'brand_apply', ...data }).catch(() => ({ ok: false, message: 'We couldn\'t reach StoryLooks. Please check your connection and try again.' }));
+    showMessage(bm, r.message || 'Something went wrong.', r.ok);
+    if (r.ok) { bf.reset(); document.getElementById('store-note').classList.add('hidden'); }
+    b.disabled = false; b.textContent = 'Sign up';
+  });
+  // The button in their email opens this page with ?confirm=. It takes a real tap, because email scanners open links too.
+  const ck = param('confirm');
+  if (ck) {
+    const box = document.getElementById('confirm'), go = document.getElementById('confirm-btn');
+    box.classList.remove('hidden');
+    go.onclick = async () => {
+      go.disabled = true;
+      const r = await postJSON('partner', { action: 'brand_confirm', k: ck }).catch(() => ({ ok: false, message: 'We couldn\'t reach StoryLooks. Please try again.' }));
+      showMessage(document.getElementById('confirm-msg'), r.message || 'Something went wrong.', r.ok);
+      if (r.ok) { go.classList.add('hidden'); history.replaceState(null, '', 'brands.html'); } else go.disabled = false;
+    };
+  }
+</script>
 </body>
 </html>
